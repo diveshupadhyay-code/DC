@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Happy Bot — All-in-One Discord Bot</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <main>
+        <div class="topbar">
+            <div class="brand">
+                <div class="brand-dot">H</div> Happy Bot</div>
+            <div class="sym">Default prefix <b>,</b></div>
+        </div>
+
+        <section class="hero">
+            <h1>Moderation, Economy, Games &amp; AI in one bot.</h1>
+            <p>Keep your Discord server safe with Anti-Nuke &amp; Auto-Mod, entertain members with HC economy &amp; minigames, and set up everything in seconds.</p>
+            <div class="cta-row">
+                <!-- REPLACE # WITH YOUR BOT INVITE LINK -->
+                <a href="#" class="btn btn-primary">Add to Discord</a>
+                <!-- REPLACE # WITH YOUR SUPPORT SERVER LINK -->
+                <a href="#" class="btn btn-secondary">Join Support Server</a>
+            </div>
+        </section>
+
+        <nav role="tablist" aria-label="Sections">
+            <button role="tab" aria-selected="true" data-tab="overview">Overview</button>
+            <button role="tab" aria-selected="false" data-tab="commands">Commands</button>
+            <button role="tab" aria-selected="false" data-tab="premium">Premium</button>
+            <button role="tab" aria-selected="false" data-tab="safety">Safety &amp; Setup</button>
+        </nav>
+
+        <section id="overview" role="tabpanel">
+            <div class="stats-row">
+                <div class="stat"><b id="n-cmd">0</b><span>Commands</span></div>
+                <div class="stat"><b id="n-cat">0</b><span>Categories</span></div>
+                <div class="stat"><b id="n-prem">0</b><span>Premium Perks</span></div>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <h3>Keep your server tidy</h3>
+                    <p>Kick, ban, mute, warn, lock channels, and purge messages. Every moderation action is logged as a case.</p>
+                </div>
+                <div class="card">
+                    <h3>Stay safe 24/7</h3>
+                    <p>Auto-Mod, Anti-Nuke, and Anti-Raid stop spam, scam links, and mass deletions before damage happens.</p>
+                </div>
+                <div class="card">
+                    <h3>Economy &amp; Minigames</h3>
+                    <p>Earn HC, trade items, invest, and play Mafia, Word Chain, or Guess the Word right in chat.</p>
+                </div>
+                <div class="card">
+                    <h3>One-command setup</h3>
+                    <p>Run <code>,quicksetup</code> to automatically configure essential channels, mute roles, welcome cards, and tickets.</p>
+                </div>
+                <div class="card">
+                    <h3>AI Chat</h3>
+                    <p>Mention <b>@Happy</b> in allowed channels to chat naturally. Available for Premium users in Premium servers.</p>
+                </div>
+                <div class="card gold">
+                    <h3>Go Premium</h3>
+                    <p>Unlock Global Calls between servers, custom color roles, private voice rooms, and a profile badge.</p>
+                </div>
+            </div>
+
+            <div class="discord-mock" aria-label="Example bot interaction">
+                <div class="mock-msg">
+                    <div class="mock-av user">U</div>
+                    <div>
+                        <div class="mock-name">Alex</div>
+                        <div>,quicksetup</div>
+                    </div>
+                </div>
+                <div class="mock-msg">
+                    <div class="mock-av">H</div>
+                    <div>
+                        <div class="mock-name">Happy <span class="mock-bot">APP</span></div>
+                        <div class="mock-embed">
+                            <b>Server Setup Complete</b> Created <code>#mod-logs</code>, <code>#jail</code>, and configured the <code>Muted</code> role permissions across all channels. Type <code>,help</code> to explore commands.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="commands" role="tabpanel" hidden>
+            <div class="tools">
+                <input type="search" id="q" placeholder="Search commands..." maxlength="40" aria-label="Search commands" autocomplete="off">
+                <select id="perm" aria-label="Who can use it">
+        <option value="all">All permissions</option>
+        <option value="everyone">Everyone</option>
+        <option value="mod">Moderator</option>
+        <option value="admin">Admin</option>
+        <option value="trusted">Trusted</option>
+        <option value="owner">Bot owner</option>
+      </select>
+                <select id="cat" aria-label="Topic"></select>
+                <label class="ck"><input type="checkbox" id="prem"> Premium only</label>
+            </div>
+            <div class="count" id="count" aria-live="polite"></div>
+            <div class="wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Command</th>
+                            <th>What it does</th>
+                            <th>Who</th>
+                            <th>Topic</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="premium" role="tabpanel" hidden>
+            <h2>What Premium gives you</h2>
+            <div class="grid">
+                <div class="card gold">
+                    <h3>For You (User Premium)</h3>
+                    <ul>
+                        <li>Chat with Happy using AI</li>
+                        <li>Save any message as an image at half HC cost</li>
+                        <li>Custom personal command prefix</li>
+                        <li>A Premium badge next to your name</li>
+                    </ul>
+                </div>
+                <div class="card gold">
+                    <h3>For Your Server (Server Premium)</h3>
+                    <ul>
+                        <li>Global Call with other Discord servers</li>
+                        <li>Channel modes (media-only, links-only) &amp; auto-reactions</li>
+                        <li>Self-assignable color roles for members</li>
+                        <li>Private voice rooms &amp; DISBOARD bump reminders</li>
+                        <li>One-click server <code>,glowup</code> &amp; member milestones</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="note">AI chat requires Premium on both your account and the server. Type <code>,perks</code> in Discord to check your status, or join the Support Server to upgrade.</div>
+        </section>
+
+        <section id="safety" role="tabpanel" hidden>
+            <h2>Server Protection</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3>Auto-Mod</h3>
+                    <p>Stops spam, Discord invites, phishing links, and blocked words. Configure with <code>,automod</code>.</p>
+                </div>
+                <div class="card">
+                    <h3>Anti-Nuke</h3>
+                    <p>Prevents rogue staff or compromised accounts from mass-deleting channels or banning members.</p>
+                </div>
+                <div class="card">
+                    <h3>Anti-Raid</h3>
+                    <p>Detects sudden waves of new accounts joining and automatically locks down or kicks raiders.</p>
+                </div>
+                <div class="card">
+                    <h3>Fake Perms</h3>
+                    <p>Grant staff access to specific Happy moderation commands without giving them risky Discord server permissions.</p>
+                </div>
+            </div>
+            <h2>Quick Setup Checklist</h2>
+            <div class="card">
+                <ul>
+                    <li>Move the <b>Happy</b> role near the top of your Server Settings &gt; Roles list so it can moderate members.</li>
+                    <li>Run <code>,quicksetup</code> to generate basic moderation roles and channels.</li>
+                    <li>Set a log channel with <code>,logs set #channel</code> to track edits, deletions, and mod actions.</li>
+                    <li>Only add people you completely trust to <code>,antinuke whitelist</code>.</li>
+                </ul>
+            </div>
+        </section>
+
+        <footer>
+            <span>Happy Bot &copy; 2026</span>
+            <div>
+                <a href="terms.html">Terms of Service</a> &middot;
+                <a href="privacy.html">Privacy Policy</a>
+            </div>
+        </footer>
+    </main>
+    <script src="script.js"></script>
+</body>
+
+</html>

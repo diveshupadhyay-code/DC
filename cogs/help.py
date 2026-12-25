@@ -214,7 +214,7 @@ _RAW_REGISTRY = {
         ("guessagent / gta", "See the Guess the Agent guide. Agent Black gets the real word, Agent Red gets a similar word and Agent White gets none. Players describe their words, talk and vote"),
         ("finalnight / fn", "Start Final Night. Each player gets three rooms. Assassins can only target civilians who share a room with them"),
         ("stats", "See server and global stats"),
-        ("counting setup #channel", "Choose the counting channel", "mod"),
+        ("setcounting #channel", "Choose the counting channel", "mod"),
         ("counting stats", "See the best count so far"),
         ("counting reset", "Start counting again from 0", "mod"),
     ],

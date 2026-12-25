@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import math
 import random
 from typing import Optional
@@ -9,7 +10,7 @@ from discord.ext import commands
 COLOR = 0x2B2D31
 NO_PINGS = discord.AllowedMentions.none()
 MAX_TEXT = 200
-SHRUG = "¯\\\\\\_(ツ)\\_/¯"
+SHRUG = r"¯\\\_(ツ)\_/¯"
 
 RP_RESPONSES = {
     "hug": [
@@ -75,18 +76,53 @@ RP_EMOJIS = {
     "boop": "👃", "wave": "👋", "stare": "👁️",
 }
 
-WYR_QUESTIONS = [
-    ("Fight 100 duck-sized horses", "Fight 1 horse-sized duck"),
-    ("Always speak in rhymes", "Always speak in questions"),
-    ("Have no internet for a month", "Have no music for a month"),
-    ("Fly, but only 2 feet off the ground", "Teleport, but only 10 feet at a time"),
-    ("Know when you will die", "Know how you will die"),
-    ("Be famous but disliked", "Be unknown but loved"),
-    ("Give up social media forever", "Give up movies and shows forever"),
-    ("Have a perfect memory", "Have a perfect poker face"),
-    ("Never use your phone again", "Never watch TV again"),
-    ("Talk to animals", "Speak every human language"),
+RP_CHOICES = [
+    app_commands.Choice(name="🤗 Hug", value="hug"),
+    app_commands.Choice(name="🙂 Pat", value="pat"),
+    app_commands.Choice(name="👋 Slap", value="slap"),
+    app_commands.Choice(name="💋 Kiss", value="kiss"),
+    app_commands.Choice(name="👉 Poke", value="poke"),
+    app_commands.Choice(name="✋ High-Five", value="highfive"),
+    app_commands.Choice(name="🔨 Bonk", value="bonk"),
+    app_commands.Choice(name="🫂 Cuddle", value="cuddle"),
+    app_commands.Choice(name="👃 Boop", value="boop"),
+    app_commands.Choice(name="👋 Wave", value="wave"),
+    app_commands.Choice(name="👁️ Stare", value="stare"),
 ]
+
+WYR_QUESTIONS = [
+    ("Only be able to whisper for the rest of your life", "Only be able to shout for the rest of your life"),
+    ("Pause time for 10 minutes a day", "Rewind time by 10 seconds whenever you want"),
+    ("Always have a slow internet connection", "Always have 5% phone battery"),
+    ("Live without hot water", "Live without air conditioning or heating"),
+    ("Be able to read minds, but you can't turn it off", "Be invisible, but only when nobody is looking at you"),
+    ("Win $50,000 right now", "Have a 50% chance to win $5,000,000"),
+    ("Never be able to eat sweet food again", "Never be able to eat salty food again"),
+    ("Have to sing every sentence you say", "Have to dance everywhere you walk"),
+    ("Explore the deepest part of the ocean", "Travel to outer space"),
+    ("Always be 15 minutes late to everything", "Always be 2 hours early to everything"),
+    ("Lose all your photos and videos", "Lose all your contacts and messages"),
+    ("Have a rewind button for your life", "Have a pause button for your life"),
+    ("Never get stuck in traffic again", "Never get sick again"),
+    ("Be the funniest person in every room", "Be the smartest person in every room"),
+    ("Have unlimited free flights anywhere", "Have free food at every restaurant forever"),
+    ("Wake up every morning at 4 AM feeling fully rested", "Only need 3 hours of sleep a night"),
+    ("Have your search history made public", "Have your DMs read out loud to your friends"),
+    ("Always have to tell the truth", "Never be able to speak again"),
+    ("Live in a world without video games", "Live in a world without music"),
+    ("Have a pet dragon the size of a cat", "Have a pet elephant the size of a dog"),
+    ("Forget how to read", "Forget how to ride a bike and swim"),
+    ("Only eat your favorite meal for every meal", "Never be able to eat your favorite meal again"),
+    ("Control fire", "Control water"),
+    ("Be trapped in a room with 50 spiders", "Be trapped in a room with 5 snakes"),
+    ("Know the history of every object you touch", "See 24 hours into the future"),
+    ("Never have to do laundry or dishes again", "Never have to commute or drive again"),
+    ("Be famous on TikTok and Instagram", "Be a respected billionaire nobody recognizes"),
+    ("Have hands for feet", "Have feet for hands"),
+    ("Live 100 years in the past", "Live 100 years in the future"),
+    ("Have every movie spoiled before you watch it", "Never be able to finish the last 10 minutes of any show"),
+]
+
 
 EIGHT_BALL = [
     "Definitely yes.", "Without a doubt.", "Most likely.",
@@ -128,8 +164,6 @@ HOT_LEVELS = [
     (90, "Very hot!"),
     (101, "Too hot to handle."),
 ]
-
-
 def clean(text) -> str:
     return discord.utils.escape_mentions(discord.utils.escape_markdown(str(text)))
 
@@ -147,7 +181,8 @@ def pick(levels, pct: int):
 
 
 def score(key: str) -> int:
-    return random.Random(key).randint(0, 100)
+    week = datetime.now(timezone.utc).strftime("%G-W%V")
+    return random.Random(f"{key}:{week}").randint(0, 100)
 
 
 def base_embed(title: Optional[str] = None, description: Optional[str] = None) -> discord.Embed:
@@ -229,6 +264,7 @@ class Fun(commands.Cog):
         return interaction.guild is not None
 
     async def cog_command_error(self, ctx, error):
+        error = getattr(error, "original", error)
         if isinstance(error, commands.CommandOnCooldown):
             message = f"Please wait {math.ceil(error.retry_after)} seconds and try again."
         elif isinstance(error, commands.MemberNotFound):
@@ -245,6 +281,7 @@ class Fun(commands.Cog):
             pass
 
     async def cog_app_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
+        error = getattr(error, "original", error)
         if isinstance(error, app_commands.CommandOnCooldown):
             message = f"Please wait {math.ceil(error.retry_after)} seconds and try again."
         elif isinstance(error, app_commands.CheckFailure):
@@ -283,6 +320,18 @@ class Fun(commands.Cog):
         await ctx.reply(
             embed=self._rp_embed(action, ctx.author, target),
             mention_author=False,
+            allowed_mentions=NO_PINGS,
+        )
+
+    @app_commands.command(name="rp", description="Perform a roleplay action on someone")
+    @app_commands.describe(action="Choose an action", target="Who you want to target")
+    @app_commands.choices(action=RP_CHOICES)
+    @slow_slash()
+    async def slash_rp(self, interaction: discord.Interaction, action: app_commands.Choice[str], target: discord.Member):
+        if target.id == interaction.user.id:
+            return await interaction.response.send_message("You need to pick someone else for that.", ephemeral=True)
+        await interaction.response.send_message(
+            embed=self._rp_embed(action.value, interaction.user, target),
             allowed_mentions=NO_PINGS,
         )
 
@@ -340,7 +389,6 @@ class Fun(commands.Cog):
     @slow()
     async def stare(self, ctx, target: discord.Member = None):
         await self._handle_rp(ctx, "stare", target)
-
     def _ship_embed(self, user1, user2, requester) -> discord.Embed:
         low, high = sorted((user1.id, user2.id))
         pct = score(f"ship:{low}:{high}")

@@ -678,9 +678,15 @@ class Games(commands.Cog):
         self._chain_games = {}
         self._party_games = {}
         self._count_locks = {}
+        self._count_channels = {}
 
     async def cog_load(self):
         self.cleanup.start()
+        async for doc in counting_col.find({"channel_id": {"$exists": True, "$ne": None}}):
+            try:
+                self._count_channels[int(doc["guild_id"])] = int(doc["channel_id"])
+            except (ValueError, TypeError):
+                continue
 
     async def cog_unload(self):
         self.cleanup.cancel()
@@ -701,8 +707,12 @@ class Games(commands.Cog):
             text = "Games only work inside servers."
         elif isinstance(error, commands.BotMissingPermissions):
             text = "I need permission to send messages and embed links in this channel."
+        elif isinstance(error, commands.MissingPermissions):
+            text = "You need the **Manage Server** permission to use this command."
+        elif isinstance(error, commands.ChannelNotFound):
+            text = "I could not find that channel."
         elif isinstance(error, (commands.BadArgument, commands.MissingRequiredArgument)):
-            text = "Please enter a number of seconds between 5 and 300."
+            text = "Invalid argument provided. Check the command usage and try again."
         if text:
             try:
                 await ctx.reply(text, ephemeral=True)
@@ -906,6 +916,39 @@ class Games(commands.Cog):
             f"{ctx.author.mention} knows the secret word and will give clues.\nThe word has **{len(word)}** letters. Everyone else, type your guess in chat.",
             COLOR_MAIN
         ))
+    
+    @game_command(name="setcounting", description="Set or disable the counting channel for this server")
+    @commands.has_permissions(manage_guild=True)
+    async def setcounting(self, ctx, channel: discord.TextChannel = None):
+        gid = str(ctx.guild.id)
+        if channel is None:
+            await counting_col.update_one(
+                {"guild_id": gid},
+                {"$set": {"channel_id": None}},
+                upsert=True
+            )
+            self._count_channels.pop(ctx.guild.id, None)
+            return await ctx.reply(embed=make_embed(
+                "Counting Disabled",
+                "Counting has been turned off for this server.",
+                COLOR_DARK
+            ))
+
+        await counting_col.update_one(
+            {"guild_id": gid},
+            {
+                "$set": {"channel_id": str(channel.id), "last_user_id": None},
+                "$setOnInsert": {"count": 0, "high_score": 0}
+            },
+            upsert=True
+        )
+        self._count_channels[ctx.guild.id] = channel.id
+        await ctx.reply(embed=make_embed(
+            "Counting Channel Set",
+            f"Counting is now active in {channel.mention}. Start by typing **1**!",
+            COLOR_GOOD
+        ))
+
 
     @game_command(name="wordchain", aliases=["wc"], description="Start a Word Chain game")
     async def wordchain(self, ctx):
@@ -998,7 +1041,7 @@ class Games(commands.Cog):
         if cid in self._party_games:
             return
 
-        if is_number and len(content) <= 15:
+        if is_number and len(content) <= 15 and self._count_channels.get(message.guild.id) == cid:
             await self._handle_counting(message, int(content))
 
     async def _handle_number(self, message, game, guess):

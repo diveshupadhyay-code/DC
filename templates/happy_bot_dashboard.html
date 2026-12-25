@@ -1,221 +1,189 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cy+2vnXdGvg0WaOjC/OzRs8BI2kGjPg0n247pwRDCL0='; style-src 'sha256-sqSxlB2MwlWdfJUK59FW+RgXxNI5Xdi1lm1P5BE4mBU='; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<title>Happy Bot Guide</title>
-<style>
-:root{--bg:#0b0b0f;--card:#14141b;--alt:#1b1b24;--line:#272733;--text:#f4f4f6;--mute:#9a9aab;--accent:#5865f2;--gold:#f0c040;--green:#34d399;--red:#f87171;--amber:#fbbf24;--violet:#a78bfa;--r:12px}
-@media(prefers-color-scheme:light){:root{--bg:#f6f6f9;--card:#fff;--alt:#f0f0f5;--line:#e2e2ea;--text:#16161d;--mute:#62627a;--accent:#4752c4;--gold:#a87a00;--green:#047857;--red:#b91c1c;--amber:#a16207;--violet:#6d28d9}}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:clamp(1rem,4vw,3rem)}
-main{max-width:1000px;margin:0 auto}
-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1.75rem}
-h1{font-size:1.9rem;letter-spacing:-.02em}
-header p{color:var(--mute);margin-top:.2rem}
-.sym{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:.35rem .9rem;font-size:13px;color:var(--mute)}
-.sym b{color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace}
-nav{display:flex;flex-wrap:wrap;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px;margin-bottom:1.75rem}
-nav button{flex:1 1 auto;font:600 14px inherit;font-family:inherit;padding:.6rem 1rem;border:0;border-radius:8px;background:none;color:var(--mute);cursor:pointer}
-nav button:hover{color:var(--text)}
-nav button[aria-selected=true]{background:var(--accent);color:#fff}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-[hidden]{display:none!important}
-h2{font-size:1.15rem;margin:2rem 0 .9rem}
-h2:first-child{margin-top:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-.card,.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1.2rem}
-.card h3{font-size:1rem;margin-bottom:.35rem}
-.card p,.card li{color:var(--mute);font-size:14px}
-.card ul{padding-left:1.1rem}
-.card.gold{border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
-.stat b{display:block;font-size:2rem;line-height:1.1}
-.stat span{color:var(--mute);font-size:13px}
-.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.9rem;margin-bottom:.9rem}
-.tools input,.tools select{font:inherit;font-size:14px;padding:.5rem .7rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
-.tools input[type=search]{flex:1 1 200px}
-.tools label.ck{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute);cursor:pointer}
-.count{color:var(--mute);font-size:13px;margin-bottom:.6rem}
-.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
-table{width:100%;border-collapse:collapse;min-width:640px;font-size:14px}
-th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);background:var(--alt);padding:.7rem 1rem}
-td{padding:.7rem 1rem;border-top:1px solid var(--line);vertical-align:top}
-tr:hover td{background:var(--alt)}
-td:first-child{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent);white-space:nowrap}
-td.t{color:var(--mute);font-size:13px}
-.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
-.tag.mod{color:var(--green)}.tag.admin{color:var(--red)}.tag.trusted{color:var(--violet)}.tag.owner{color:var(--gold)}
-.tag.prem{color:var(--gold);margin-left:6px}
-.empty{padding:2rem;text-align:center;color:var(--mute)}
-.step{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
-.step i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-style:normal;font-weight:700;display:grid;place-items:center}
-.step p{color:var(--mute);font-size:14px}
-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--alt);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
-.env{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:1rem}
-.env div{display:grid;grid-template-columns:minmax(120px,1fr) 2fr;gap:12px;padding:.8rem 1rem;background:var(--card);border-top:1px solid var(--line);font-size:14px}
-.env div:first-child{border-top:0}
-.env span{color:var(--mute)}
-.note{margin-top:1rem;padding:1rem 1.2rem;border-left:3px solid var(--gold);background:var(--card);border-radius:0 var(--r) var(--r) 0;color:var(--mute);font-size:14px}
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Happy Bot — All-in-One Discord Bot</title>
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-<main>
-<header>
-<div><h1>Happy Bot</h1><p>Your guide to every command and setting</p></div>
-<div class="sym">Command symbol <b>,</b></div>
-</header>
+    <main>
+        <div class="topbar">
+            <div class="brand">
+                <div class="brand-dot">H</div> Happy Bot</div>
+            <div class="sym">Default prefix <b>,</b></div>
+        </div>
 
-<nav role="tablist" aria-label="Sections">
-<button role="tab" aria-selected="true" data-tab="overview">Overview</button>
-<button role="tab" aria-selected="false" data-tab="commands">Commands</button>
-<button role="tab" aria-selected="false" data-tab="premium">Premium</button>
-<button role="tab" aria-selected="false" data-tab="safety">Safety</button>
-<button role="tab" aria-selected="false" data-tab="setup">Setup</button>
-</nav>
+        <section class="hero">
+            <h1>Moderation, Economy, Games &amp; AI in one bot.</h1>
+            <p>Keep your Discord server safe with Anti-Nuke &amp; Auto-Mod, entertain members with HC economy &amp; minigames, and set up everything in seconds.</p>
+            <div class="cta-row">
+                <!-- REPLACE # WITH YOUR BOT INVITE LINK -->
+                <a href="#" class="btn btn-primary">Add to Discord</a>
+                <!-- REPLACE # WITH YOUR SUPPORT SERVER LINK -->
+                <a href="#" class="btn btn-secondary">Join Support Server</a>
+            </div>
+        </section>
 
-<section id="overview" role="tabpanel">
-<div class="grid">
-<div class="stat"><b id="n-cmd">0</b><span>Commands listed</span></div>
-<div class="stat"><b id="n-cat">0</b><span>Topics</span></div>
-<div class="stat"><b id="n-prem">0</b><span>Premium commands</span></div>
-</div>
-<h2>What Happy can do</h2>
-<div class="grid">
-<div class="card"><h3>Keep your server tidy</h3><p>Kick, ban, mute, warn, lock channels and clear messages. Every action is saved as a case.</p></div>
-<div class="card"><h3>Stay safe</h3><p>Auto-Mod, Anti-Nuke and Anti-Raid stop spam, scams and attacks before they grow.</p></div>
-<div class="card"><h3>Make it fun</h3><p>Games, an economy with HC, levels, birthdays, profiles and giveaways.</p></div>
-<div class="card"><h3>Set up in minutes</h3><p>Welcome and goodbye messages, tickets, roles and logs. <code>,quicksetup</code> does the basics for you.</p></div>
-<div class="card"><h3>Chat with AI</h3><p>Mention Happy to chat. Admins pick the channels. Needs Premium on you and on the server.</p></div>
-<div class="card gold"><h3>Go Premium</h3><p>Global calls, color roles, voice rooms, bump reminders and a badge for your name.</p></div>
-</div>
-</section>
+        <nav role="tablist" aria-label="Sections">
+            <button role="tab" aria-selected="true" data-tab="overview">Overview</button>
+            <button role="tab" aria-selected="false" data-tab="commands">Commands</button>
+            <button role="tab" aria-selected="false" data-tab="premium">Premium</button>
+            <button role="tab" aria-selected="false" data-tab="safety">Safety &amp; Setup</button>
+        </nav>
 
-<section id="commands" role="tabpanel" hidden>
-<div class="tools">
-<input type="search" id="q" placeholder="Search commands" maxlength="40" aria-label="Search commands" autocomplete="off">
-<select id="perm" aria-label="Who can use it">
-<option value="all">Everyone and staff</option><option value="everyone">Everyone</option><option value="mod">Moderator</option><option value="admin">Admin</option><option value="trusted">Trusted</option><option value="owner">Bot owner</option>
-</select>
-<select id="cat" aria-label="Topic"></select>
-<label class="ck"><input type="checkbox" id="prem"> Premium only</label>
-</div>
-<div class="count" id="count" aria-live="polite"></div>
-<div class="wrap"><table><thead><tr><th>Command</th><th>What it does</th><th>Who</th><th>Topic</th></tr></thead><tbody id="rows"></tbody></table></div>
-</section>
+        <section id="overview" role="tabpanel">
+            <div class="stats-row">
+                <div class="stat"><b id="n-cmd">0</b><span>Commands</span></div>
+                <div class="stat"><b id="n-cat">0</b><span>Categories</span></div>
+                <div class="stat"><b id="n-prem">0</b><span>Premium Perks</span></div>
+            </div>
 
-<section id="premium" role="tabpanel" hidden>
-<h2>What Premium gives you</h2>
-<div class="grid">
-<div class="card gold"><h3>For you</h3><ul><li>Chat with Happy using AI</li><li>Catch any message as a picture, at half price</li><li>A Premium badge before your name</li></ul></div>
-<div class="card gold"><h3>For your server</h3><ul><li>Global Call with other servers</li><li>Channel rules and auto reactions</li><li>Color roles members pick themselves</li><li>Private voice rooms and bump reminders</li><li>Glow up, auto role and member milestones</li></ul></div>
-</div>
-<div class="note">AI chat needs Premium on your account and on the server. Type <code>,perks</code> to see your status. To get Premium, message the bot owner.</div>
-</section>
+            <div class="grid">
+                <div class="card">
+                    <h3>Keep your server tidy</h3>
+                    <p>Kick, ban, mute, warn, lock channels, and purge messages. Every moderation action is logged as a case.</p>
+                </div>
+                <div class="card">
+                    <h3>Stay safe 24/7</h3>
+                    <p>Auto-Mod, Anti-Nuke, and Anti-Raid stop spam, scam links, and mass deletions before damage happens.</p>
+                </div>
+                <div class="card">
+                    <h3>Economy &amp; Minigames</h3>
+                    <p>Earn HC, trade items, invest, and play Mafia, Word Chain, or Guess the Word right in chat.</p>
+                </div>
+                <div class="card">
+                    <h3>One-command setup</h3>
+                    <p>Run <code>,quicksetup</code> to automatically configure essential channels, mute roles, welcome cards, and tickets.</p>
+                </div>
+                <div class="card">
+                    <h3>AI Chat</h3>
+                    <p>Mention <b>@Happy</b> in allowed channels to chat naturally. Available for Premium users in Premium servers.</p>
+                </div>
+                <div class="card gold">
+                    <h3>Go Premium</h3>
+                    <p>Unlock Global Calls between servers, custom color roles, private voice rooms, and a profile badge.</p>
+                </div>
+            </div>
 
-<section id="safety" role="tabpanel" hidden>
-<h2>Protection tools</h2>
-<div class="grid">
-<div class="card"><h3>Auto-Mod</h3><p>Stops spam, invite links, scam links and blocked words. Open it with <code>,automod</code>.</p></div>
-<div class="card"><h3>Anti-Nuke</h3><p>Stops anyone from deleting channels, roles or members in a hurry. Only trusted people can change it.</p></div>
-<div class="card"><h3>Anti-Raid</h3><p>Spots a sudden flood of new members and acts at once. You can also start raid mode by hand.</p></div>
-<div class="card"><h3>Fake Perms</h3><p>Let a role use bot commands without giving real server power.</p></div>
-</div>
-<h2>Good habits</h2>
-<div class="card"><ul><li>Keep Happy's role high in your role list so it can act.</li><li>Only trust people you know well. Trusted people are never stopped.</li><li>Set a log channel so you can see what happened.</li><li>Never share your bot token or database link with anyone.</li></ul></div>
-</section>
+            <div class="discord-mock" aria-label="Example bot interaction">
+                <div class="mock-msg">
+                    <div class="mock-av user">U</div>
+                    <div>
+                        <div class="mock-name">Alex</div>
+                        <div>,quicksetup</div>
+                    </div>
+                </div>
+                <div class="mock-msg">
+                    <div class="mock-av">H</div>
+                    <div>
+                        <div class="mock-name">Happy <span class="mock-bot">APP</span></div>
+                        <div class="mock-embed">
+                            <b>Server Setup Complete</b> Created <code>#mod-logs</code>, <code>#jail</code>, and configured the <code>Muted</code> role permissions across all channels. Type <code>,help</code> to explore commands.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
 
-<section id="setup" role="tabpanel" hidden>
-<h2>Get started</h2>
-<div class="step"><i>1</i><div><b>Install what the bot needs</b><p>Run <code>pip install -r requirements.txt</code>.</p></div></div>
-<div class="step"><i>2</i><div><b>Add your keys</b><p>Put them in a <code>.env</code> file. Keep that file private and never share it.</p></div></div>
-<div class="step"><i>3</i><div><b>Start the bot</b><p>Run <code>python main.py</code>.</p></div></div>
-<div class="step"><i>4</i><div><b>Set up your server</b><p>Type <code>,quicksetup</code> in your server, then <code>,help</code> to explore.</p></div></div>
-<div class="env">
-<div><code>DISCORD_TOKEN</code><span>Your bot token from the Discord Developer Portal</span></div>
-<div><code>MONGO_URL</code><span>The link to your database</span></div>
-<div><code>GROQ_API_KEY</code><span>The key for AI chat</span></div>
-<div><code>GROQ_MODEL</code><span>Optional. Choose which AI model to use</span></div>
-</div>
-</section>
-</main>
+        <section id="commands" role="tabpanel" hidden>
+            <div class="tools">
+                <input type="search" id="q" placeholder="Search commands..." maxlength="40" aria-label="Search commands" autocomplete="off">
+                <select id="perm" aria-label="Who can use it">
+        <option value="all">All permissions</option>
+        <option value="everyone">Everyone</option>
+        <option value="mod">Moderator</option>
+        <option value="admin">Admin</option>
+        <option value="trusted">Trusted</option>
+        <option value="owner">Bot owner</option>
+      </select>
+                <select id="cat" aria-label="Topic"></select>
+                <label class="ck"><input type="checkbox" id="prem"> Premium only</label>
+            </div>
+            <div class="count" id="count" aria-live="polite"></div>
+            <div class="wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Command</th>
+                            <th>What it does</th>
+                            <th>Who</th>
+                            <th>Topic</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+        </section>
 
-<script>
-const T={S:"Server",U:"You",A:"Premium",B:"You + server"};
-const CATS={fun:"Fun",roleplay:"Roleplay",utility:"Utility",profile:"Profile",levels:"Levels",economy:"Economy",games:"Games",tracker:"Tracker",mod:"Moderation",roles:"Roles",tickets:"Tickets",setup:"Server Setup",admin:"Admin",emojis:"Custom Emojis",ai:"AI Chat",automod:"Auto-Mod",antinuke:"Anti-Nuke",antiraid:"Anti-Raid",fakeperms:"Fake Perms",premium:"Premium",studio:"Server Studio",extraperm:"Extra Perms",levelroles:"Level Roles",owner:"Owner"};
-const D={
-fun:[["ship @user1 @user2","See how well two people match"],["hot [@user]","See how hot someone is"],["8ball <question>","Ask the magic 8-ball"],["dice [sides]","Roll a dice"],["wouldyourather","A fun question with vote buttons"],["roast / praise [@user]","A friendly roast or a nice compliment"],["shrug [text]","Send a shrug"]],
-roleplay:[["hug / pat / slap / kiss / poke / highfive [@user]","Fun actions with another member"],["bonk / cuddle / boop / wave / stare [@user]","More fun actions"]],
-utility:[["ping","See how fast the bot replies"],["userinfo / avatar [@user]","See a member's details or picture"],["serverinfo / servercard","See details about this server"],["membercount","See how many people and bots are here"],["translate <lang> <text>","Turn text into another language"],["urban <word>","Look up a word on Urban Dictionary"],["afk [reason]","Go away. The bot tells people who ping you"],["mimic @user <message>","Send a message that looks like it is from a member","mod"],["echo [#channel] <message>","Make the bot send a message","mod"]],
-profile:[["profile [@user]","See a profile card"],["profile bio / location / clear","Edit your profile"],["birthday [@user]","See someone's birthday"],["birthday set DD/MM","Set your birthday. The bot wishes you"],["birthday list / remove","See upcoming birthdays or delete yours"],["birthday channel #channel","Choose where birthday wishes go","admin"]],
-levels:[["level [@user]","See your level and progress"],["leaderboard","See the top 10 active members"],["setlevel @user <n>","Set a member's level","admin"],["resetxp [@user]","Reset points","admin"],["togglelevels on/off","Turn level-up messages on or off","admin"]],
-economy:[["balance / daily / work","See your HC, collect daily HC, earn HC"],["deposit / withdraw <amount>","Move HC between wallet and bank"],["transfer @user <amount>","Send HC to someone"],["shop / buy / inventory / use / gift","Buy, keep, use and give items"],["loan take / pay","Borrow HC and pay it back"],["coinflip / slots / rob","Bet or steal HC. You can lose"],["trade offer / accept / decline / cancel / list","Trade with other members"],["invest in / check / collect / withdraw","Grow your HC over time"],["richlist","See the 10 richest people"],["givecash / takecash / resetcash","Change a user's HC","owner"]],
-games:[["guessword / gw","Guess the Word with friends"],["guess / guesstime <seconds> / endgame","Guess the Number games"],["wordchain / wc","Each word starts with the last letter of the one before"],["mafia / ma","Play Mafia with extra roles"],["guessagent / gta","Describe your word, talk and vote"],["finalnight / fn","Assassins hunt civilians in shared rooms"],["stats","See server and global game stats"],["counting setup / reset","Set up or restart the counting channel","mod"],["counting stats","See the best count so far"]],
-tracker:[["invites [@user]","See how many people someone invited"],["inviteleaderboard / inviteinfo <code>","See top inviters or an invite's details"],["invitelog #channel / invitelogdisable","Choose or stop invite logs","admin"],["invitereset [@user]","Reset invite counts","admin"],["messages / msgleaderboard / msgstats","See message counts"],["msgreset [@user]","Reset message counts","admin"]],
-mod:[["kick / ban <@user/id> [reason]","Remove or ban a member","mod"],["massban <id> <id> ...","Ban up to 50 people at once","mod"],["tempban <@user/id> <time>","Ban for a set time like 30m, 2h or 7d","mod"],["unban <user_id>","Unban someone using their ID","mod"],["mute / unmute <@user/id> [time]","Stop or allow chatting. Up to 28 days","mod"],["softban <@user/id>","Ban then unban to wipe recent messages","mod"],["warn / warnings / clearwarns","Give, see or clear warnings","mod"],["nickname <@user/id> [name]","Change or reset a nickname","mod"],["note / cases / case","Private notes and past actions","mod"],["purge <amount>","Delete recent messages. Filters: bots, links, images, @user","mod"],["lock / unlock [#channel]","Stop or allow chatting in a channel","mod"],["vclock / vcunlock [#vc]","Lock or unlock a voice channel","mod"],["lockdown / unlockdown","Lock every channel in an emergency","admin"],["jail / unjail <@user/id>","Send a member to jail and free them","mod"],["sticky / unsticky","Keep a message at the bottom of a channel","mod"],["slowmode <seconds> [#ch]","Set a wait time between messages","mod"],["topic / rename","Change the channel topic or name","mod"]],
-roles:[["role add / remove @user @role","Give or take a role","admin"],["massrole add / remove","Change roles for everyone or all bots","admin"],["reactionrole add","Give a role when people react","admin"],["buttonrole @role Label | ...","A panel where buttons give roles","admin","A"],["boosterrole @role","A reward role for boosters","admin"]],
-tickets:[["ticket setup / staffrole","Set up tickets and who can see them","admin"],["ticket close / add / remove","Manage one ticket","mod"]],
-setup:[["quicksetup","Create basic channels and roles for you","admin"],["jailsetup / setupmute","Create the jail and mute roles","admin"],["welcome set / message / gif / test","Set up welcome messages","admin"],["bye set / message / gif / test","Set up goodbye messages","admin"],["boost set / message / test","Thank people who boost","admin"],["joindm message / test","A private message for new members","admin"],["poj start / stop / list","Ping new members, then delete the ping","admin"],["variables","See the words you can use in messages","admin"],["logs set / disable","Choose where logs go","admin"],["counter create <type> #vc","Show a live count in a voice channel","admin"]],
-admin:[["settings","See all server settings","admin"],["prefix","See the command symbol"],["prefix set / remove","Change the command symbol","admin"],["prefix self / selfremove","Pick your own symbol","everyone","A"],["premiumrole @role","Choose a role for premium members","admin"],["disable / enable <command>","Turn a command off or on","admin"],["announce [#ch] <message>","Post an announcement","mod"],["giveaway <time> <winners> <prize>","Start a giveaway","mod"],["giveaway end / reroll <id>","End a giveaway or pick new winners","mod"],["embed create / send","Build and send a custom message card","admin"],["togglereactions on/off","Turn automatic heart reactions on or off","admin"]],
-emojis:[["emoji steal","Add emojis or a sticker from a message","admin"],["emoji rename / remove / list","Manage your server emojis","admin"],["Apps ▸ Steal Emojis & Stickers","Press and hold a message, choose Apps"],["/sendemoji <text>","Use any emoji, even without Nitro"],["/emojisearch <name>","Find emojis from your other servers","admin"]],
-ai:[["@Happy <message>","Chat with me. Mention me or reply to me","everyone","B"],["aiserver on/off","Turn AI chat on or off here","admin"],["aichannel add / remove #channel","Pick up to 5 channels where I chat","admin"],["aichannel reset","Go back to channels named happy, bot or commands","admin"]],
-automod:[["automod","Open the Auto-Mod panel","admin"],["automod enable / disable / logs / punishment / limit","Turn it on and tune it","admin"],["automod ignore #channel / @role","Skip a channel or role","admin"],["automod words add / remove / clear","Manage blocked words","admin"],["automod phishing block / unblock / safe / unsafe / action","Manage scam link protection","admin"]],
-antinuke:[["antinuke enable / disable","Turn Anti-Nuke on or off","trusted"],["antinuke whitelist add / remove @member","Trust or stop trusting someone","trusted"],["antinuke punishment / logs / limit","Choose the action, alerts and limits","trusted"],["antinuke bots allow / deny <bot id>","Approve or block a bot","trusted"]],
-antiraid:[["antiraid enable / disable","Turn Anti-Raid on or off","trusted"],["antiraid action / limit / age / duration / logs","Tune how raids are handled","trusted"],["antiraid start / stop","Start or end raid mode now","trusted"]],
-fakeperms:[["fakeperms","See roles with fake permissions","trusted"],["fakeperms grant / revoke / reset @role","Change fake permissions","trusted"]],
-premium:[["perks","See your Premium status"],["badge [on/off]","Show or hide your badge","everyone","U"],["color [name]","Pick a color role for your name","everyone","S"],["/catch <link>","Save a message as a picture in your DMs. Costs HC, half price with Premium"],["Apps ▸ Catch","Press and hold a message, choose Apps, then Catch"],["call","Talk live with another server","admin","S"],["callinfo","See your call status"],["hangup","End the call or leave the line","admin"],["vcsetup create / limit / name / remove","Private voice rooms","admin","S"],["bumpreminder on/off / bumppingrole @role","Remind your server after a DISBOARD bump","admin","S"],["setstatus <text> / remove","Add your own text to the bot's status","admin","S"]],
-studio:[["studio","See all Server Studio settings","admin"],["studio channel #channel <mode>","Set a channel to media, chat, links or embeds","admin","S"],["studio autoreact add / remove","React to messages in a channel","admin","S"],["studio autopin / autorole / milestone","Auto pin, new member role and milestones","admin","S"],["studio badge on / off / symbol / sync","Badge before Premium members' names","admin"],["studio colors / setup / add / remove","Color roles for members","admin","S"],["glowup","Make your server look nice in one click","admin","S"]],
-extraperm:[["extraperm setup / teardown","Create or delete the extra permission roles","admin","A"],["extraperm give / take @member <role>","Give or take an extra role","admin","A"],["extraperm list / info","See roles and what they allow","everyone","A"]],
-levelroles:[["levelroles setup / sync / teardown","Create, fix or delete level roles","admin","A"],["levelroles managechannel #ch","Choose channels handled for you","admin","A"],["levelroles grant / revoke @member @role","Give or take an extra role","admin","A"],["levelroles info <level> / grants","See what a level gives","everyone","A"]],
-owner:[["premium add / remove / info","Manage who has Premium","owner"],["aimode on/off / aiblock <server id>","Control AI chat everywhere","owner"],["maintenance on/off","Turn maintenance mode on or off","owner"],["botstatus set / set24h / reset","Set the bot's status","owner"],["serverlist / leaveguild / dm / broadcast","Server and message tools","owner"],["blacklist add / remove","Block a user or server","owner"],["sync / reload / load / unload / cogs","Update the bot without restarting","owner"],["setavatar / setbanner / setbotname","Change how the bot looks","owner"],["botinfo / shutdown","See bot details or turn it off","owner"]]
-};
-const ROWS=[];
-for(const c in D)for(const r of D[c])ROWS.push({c:c,cmd:r[0],d:r[1],p:r[2]||"everyone",t:r[3]||""});
-const PL={everyone:"Everyone",mod:"Moderator",admin:"Admin",trusted:"Trusted",owner:"Owner"};
-const $=id=>document.getElementById(id);
-function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
-function shown(cmd){return /^(\/|Apps |@)/.test(cmd)?cmd:","+cmd}
+        <section id="premium" role="tabpanel" hidden>
+            <h2>What Premium gives you</h2>
+            <div class="grid">
+                <div class="card gold">
+                    <h3>For You (User Premium)</h3>
+                    <ul>
+                        <li>Chat with Happy using AI</li>
+                        <li>Save any message as an image at half HC cost</li>
+                        <li>Custom personal command prefix</li>
+                        <li>A Premium badge next to your name</li>
+                    </ul>
+                </div>
+                <div class="card gold">
+                    <h3>For Your Server (Server Premium)</h3>
+                    <ul>
+                        <li>Global Call with other Discord servers</li>
+                        <li>Channel modes (media-only, links-only) &amp; auto-reactions</li>
+                        <li>Self-assignable color roles for members</li>
+                        <li>Private voice rooms &amp; DISBOARD bump reminders</li>
+                        <li>One-click server <code>,glowup</code> &amp; member milestones</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="note">AI chat requires Premium on both your account and the server. Type <code>,perks</code> in Discord to check your status, or join the Support Server to upgrade.</div>
+        </section>
 
-$("n-cmd").textContent=ROWS.length;
-$("n-cat").textContent=Object.keys(CATS).length;
-$("n-prem").textContent=ROWS.filter(r=>r.t).length;
+        <section id="safety" role="tabpanel" hidden>
+            <h2>Server Protection</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3>Auto-Mod</h3>
+                    <p>Stops spam, Discord invites, phishing links, and blocked words. Configure with <code>,automod</code>.</p>
+                </div>
+                <div class="card">
+                    <h3>Anti-Nuke</h3>
+                    <p>Prevents rogue staff or compromised accounts from mass-deleting channels or banning members.</p>
+                </div>
+                <div class="card">
+                    <h3>Anti-Raid</h3>
+                    <p>Detects sudden waves of new accounts joining and automatically locks down or kicks raiders.</p>
+                </div>
+                <div class="card">
+                    <h3>Fake Perms</h3>
+                    <p>Grant staff access to specific Happy moderation commands without giving them risky Discord server permissions.</p>
+                </div>
+            </div>
+            <h2>Quick Setup Checklist</h2>
+            <div class="card">
+                <ul>
+                    <li>Move the <b>Happy</b> role near the top of your Server Settings &gt; Roles list so it can moderate members.</li>
+                    <li>Run <code>,quicksetup</code> to generate basic moderation roles and channels.</li>
+                    <li>Set a log channel with <code>,logs set #channel</code> to track edits, deletions, and mod actions.</li>
+                    <li>Only add people you completely trust to <code>,antinuke whitelist</code>.</li>
+                </ul>
+            </div>
+        </section>
 
-const sel=$("cat");
-sel.append(new Option("All topics","all"));
-for(const k in CATS)sel.append(new Option(CATS[k],k));
-
-function render(){
-  const q=$("q").value.trim().toLowerCase().slice(0,40);
-  const perm=$("perm").value,cat=sel.value,prem=$("prem").checked;
-  const out=ROWS.filter(r=>(perm==="all"||r.p===perm)&&(cat==="all"||r.c===cat)&&(!prem||r.t)&&(!q||(r.cmd+" "+r.d+" "+CATS[r.c]).toLowerCase().includes(q)));
-  const body=$("rows");
-  body.replaceChildren();
-  if(!out.length){
-    const tr=el("tr"),td=el("td","empty","Nothing found. Try another word.");
-    td.colSpan=4;tr.append(td);body.append(tr);
-  }
-  for(const r of out){
-    const tr=el("tr"),first=el("td",null,shown(r.cmd));
-    if(r.t)first.append(el("span","tag prem",T[r.t]||"Premium"));
-    const who=el("td");
-    who.append(el("span","tag "+r.p,PL[r.p]||"Everyone"));
-    tr.append(first,el("td",null,r.d),who,el("td","t",CATS[r.c]));
-    body.append(tr);
-  }
-  $("count").textContent=out.length+" of "+ROWS.length+" commands";
-}
-for(const id of ["q","perm","cat","prem"])$(id).addEventListener(id==="q"?"input":"change",render);
-render();
-
-const tabs=document.querySelectorAll("nav button");
-for(const b of tabs)b.addEventListener("click",()=>{
-  for(const o of tabs){
-    const on=o===b;
-    o.setAttribute("aria-selected",on);
-    $(o.dataset.tab).hidden=!on;
-  }
-});
-</script>
+        <footer>
+            <span>Happy Bot &copy; 2026</span>
+            <div>
+                <a href="terms.html">Terms of Service</a> &middot;
+                <a href="privacy.html">Privacy Policy</a>
+            </div>
+        </footer>
+    </main>
+    <script src="script.js"></script>
 </body>
+
 </html>

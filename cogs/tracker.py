@@ -904,7 +904,8 @@ class Tracker(commands.Cog):
             if memo and time.monotonic() - memo[0] < 1.0:
                 return memo[1]
             try:
-                entries = [entry async for entry in guild.audit_logs(limit=20, action=action)]
+                query_action = discord.utils.MISSING if action is None else action
+                entries = [entry async for entry in guild.audit_logs(limit=20, action=query_action)]
             except discord.HTTPException:
                 entries = []
             self.audit_memo[key] = (time.monotonic(), entries)
@@ -1181,11 +1182,17 @@ class Tracker(commands.Cog):
         self.queues.pop(guild.id, None)
         self.dropped.pop(guild.id, None)
         self.audit_locks.pop(guild.id, None)
+        self.drop_buffered(guild.id)
         worker = self.workers.pop(guild.id, None)
         if worker:
             worker.cancel()
         for key in [key for key in self.audit_memo if key[0] == guild.id]:
             self.audit_memo.pop(key, None)
+
+        gid = str(guild.id)
+        await log_settings_col.delete_one({"guild_id": gid})
+        await invites_col.delete_many({"guild_id": gid})
+        await msg_count_col.delete_many({"guild_id": gid})
 
     @commands.Cog.listener()
     async def on_invite_create(self, invite: discord.Invite):

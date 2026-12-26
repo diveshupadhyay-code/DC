@@ -40,6 +40,7 @@ DAILY_CD      = 86400
 ROB_CD        = 300
 
 MIN_BET         = 10
+MAX_BET         = 1_000_000
 MAX_MONEY       = 1_000_000_000
 MAX_TRADE       = 10_000_000
 MAX_OPEN_TRADES = 5
@@ -98,33 +99,94 @@ SHOP = {
         "desc": "Gives all your money back if your next investment loses.",
         "use": "Your Safety Net is ready for your next investment.",
     },
+    "luckycharm": {
+        "name": "Lucky Charm", "emoji": "🍀", "price": 750, "group": "power",
+        "desc": "Boosts your odds on your next coinflip or robbery.",
+        "use": "Your Lucky Charm is glowing. Your next coinflip or robbery has better odds.",
+    },
+    "dailynote": {
+        "name": "Daily Note", "emoji": "📜", "price": 1200, "group": "power",
+        "desc": "Gives +25% extra HC on your next daily reward.",
+        "use": "Your Daily Note is active. Your next daily reward pays +25% more.",
+    },
+    "fakeid": {
+        "name": "Fake ID", "emoji": "🪪", "price": 800, "group": "power",
+        "desc": "Cuts the police fine in half if you get caught robbing.",
+        "use": "Your Fake ID is tucked in your pocket. Your next robbery fine is cut in half.",
+    },
+    "magnet": {
+        "name": "Magnet", "emoji": "🧲", "price": 650, "group": "power",
+        "desc": "Steals more HC if your next robbery succeeds.",
+        "use": "Your Magnet is ready. Your next successful robbery pulls in more HC.",
+    },
+    "wrap": {
+        "name": "Gift Wrap", "emoji": "🎁", "price": 50, "group": "gift",
+        "desc": "Used with giftwrap to seal a gift as a mystery box.",
+        "use": "Use `giftwrap @user <item>` to wrap a gift in a mystery box.",
+    },
     "rose": {
         "name": "Rose", "emoji": "🌹", "price": 100, "group": "gift",
         "desc": "A small gift to say thank you.",
         "use": "You held up a rose. What a lovely moment.",
+    },
+    "chocolate": {
+        "name": "Chocolate Box", "emoji": "🍫", "price": 150, "group": "gift",
+        "desc": "Sweet treats to brighten someone's day.",
+        "use": "You opened the Chocolate Box and enjoyed a sweet bite.",
     },
     "teddy": {
         "name": "Teddy Bear", "emoji": "🧸", "price": 250, "group": "gift",
         "desc": "A soft friend for someone special.",
         "use": "You hugged your teddy bear. So warm and cozy.",
     },
+    "bouquet": {
+        "name": "Bouquet", "emoji": "💐", "price": 400, "group": "gift",
+        "desc": "A fresh bundle of flowers for a close friend.",
+        "use": "You arranged your bouquet on the table. It smells amazing.",
+    },
     "trophy": {
         "name": "Trophy", "emoji": "🏆", "price": 1000, "group": "gift",
         "desc": "A shiny prize to show off or give away.",
         "use": "You placed your trophy on display. It shines bright.",
     },
+    "ring": {
+        "name": "Diamond Ring", "emoji": "💍", "price": 2500, "group": "gift",
+        "desc": "A sparkling ring for someone truly special.",
+        "use": "You admired your Diamond Ring. It catches every ray of light.",
+    },
     "crown": {
         "name": "Crown", "emoji": "👑", "price": 5000, "group": "gift",
-        "desc": "The rarest item in the shop.",
+        "desc": "A royal keepsake for server royalty.",
         "use": "You put on the crown. Everyone looks up to you.",
+    },
+    "lantern": {
+        "name": "Starry Lantern", "emoji": "🏮", "price": 7500, "group": "gift",
+        "desc": "The rarest glowing keepsake in Genie's shop.",
+        "use": "You lit the Starry Lantern. Soft golden light fills the room.",
     },
 }
 
-EFFECTS = {"energy": "boost_work", "padlock": "shield", "safetynet": "insurance"}
+EFFECTS = {
+    "energy":     "boost_work",
+    "padlock":    "shield",
+    "safetynet":  "insurance",
+    "luckycharm": "lucky_charm",
+    "dailynote":  "daily_boost",
+    "fakeid":     "fake_id",
+    "magnet":     "rob_magnet",
+}
+
+UNSAFE_NOTE = re.compile(r"[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
 
 
 def hc(amount: int) -> str:
     return f"{amount:,} {CURRENCY}"
+
+
+def clean_note(text: str, limit: int = 120) -> str:
+    text = UNSAFE_NOTE.sub("", text or "")
+    text = discord.utils.escape_mentions(text)
+    return " ".join(text.split()).strip()[:limit]
 
 
 def card(title=None, description=None, color=GOLD, footer=None, icon=None) -> discord.Embed:
@@ -149,48 +211,6 @@ async def say(ctx, embed: discord.Embed, msg=None, **kwargs):
 
 async def fail(ctx, text: str, msg=None):
     return await say(ctx, bad(text), msg)
-
-
-class ConfirmView(discord.ui.View):
-    def __init__(self, user_id: int):
-        super().__init__(timeout=30)
-        self.user_id = user_id
-        self.answer = None
-
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if interaction.user.id != self.user_id:
-            await interaction.response.send_message("These buttons are not for you.", ephemeral=True)
-            return False
-        return True
-
-    @discord.ui.button(label="Confirm", style=discord.ButtonStyle.success, emoji="✅")
-    async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
-        self.answer = True
-        await interaction.response.defer()
-        self.stop()
-
-    @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary, emoji="✖️")
-    async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
-        self.answer = False
-        await interaction.response.defer()
-        self.stop()
-
-
-async def ask_confirm(ctx, embed: discord.Embed):
-    view = ConfirmView(ctx.author.id)
-    msg = await ctx.reply(embed=embed, view=view, mention_author=False)
-    await view.wait()
-    if view.answer is True:
-        for child in view.children:
-            child.disabled = True
-        try:
-            await msg.edit(view=view)
-        except discord.HTTPException:
-            pass
-        return True, msg
-    text = "Cancelled. Nothing was charged." if view.answer is False else "Time is up. Nothing was charged."
-    await say(ctx, card(description=f"✖️  {text}", color=SLATE), msg)
-    return False, msg
 
 
 def parse_amount(text, all_value=None):
@@ -251,7 +271,17 @@ def _fmt_cd(s: int) -> str:
 async def get_account(user_id: int) -> dict:
     return await economy_col.find_one_and_update(
         {"user_id": str(user_id)},
-        {"$setOnInsert": {"wallet": 0, "bank": 0, "last_daily": None, "last_work": None, "total_earned": 0}},
+        {
+            "$setOnInsert": {
+                "wallet": 0,
+                "bank": 0,
+                "last_daily": None,
+                "last_work": None,
+                "total_earned": 0,
+                "gifts_sent": 0,
+                "gifts_received": 0,
+            }
+        },
         upsert=True,
         return_document=ReturnDocument.AFTER,
     )
@@ -330,6 +360,49 @@ async def give_item(uid: str, key: str, qty: int):
     await items_col.update_one({"user_id": uid}, {"$inc": {f"items.{key}": qty}}, upsert=True)
 
 
+async def record_gift_stats(sender_id: str, receiver_id: str, qty: int):
+    await economy_col.update_one({"user_id": sender_id}, {"$inc": {"gifts_sent": qty}}, upsert=True)
+    await economy_col.update_one({"user_id": receiver_id}, {"$inc": {"gifts_received": qty}}, upsert=True)
+
+
+def build_gift_card(sender_mention: str, receiver_mention: str, key: str, qty: int, note: str, prefix: str) -> discord.Embed:
+    item = SHOP[key]
+    body = f"{sender_mention} gave {receiver_mention}\n{item['emoji']}  **{item['name']}** × {qty}"
+    if note:
+        body += f"\n\n> *{note}*"
+    embed = card(
+        f"{GENIE}  Gift Delivered",
+        body,
+        VIOLET,
+        footer="Genie delivered this gift with care",
+    )
+    embed.add_field(name="For the receiver", value=f"Use it with `{prefix}use {key}`", inline=False)
+    return embed
+
+
+def build_shop_embed(group: str, wallet: int, prefix: str) -> discord.Embed:
+    lines = []
+    for key, item in SHOP.items():
+        if item["group"] == group:
+            lines.append(
+                f"{item['emoji']}  **{item['name']}** · {CURRENCY_EMOJI} `{item['price']:,} HC` · `{key}`\n> {item['desc']}"
+            )
+    title = "Power-ups" if group == "power" else "Gifts & Keepsakes"
+    embed = card(
+        f"{GENIE}  Happy Shop — {title}",
+        "\n".join(lines),
+        VIOLET,
+        footer=f"Your wallet: {hc(wallet)}",
+    )
+    embed.add_field(
+        name="Quick Commands",
+        value=(
+            f"`{prefix}buy <item> [qty]` · `{prefix}sell <item> [qty]` (50% refund)\n"
+            f"`{prefix}gift @user <item> [qty] | [note]` · `{prefix}giftwrap @user <item> [qty] | [note]`"
+        ),
+        inline=False,
+    )
+    return embed
 async def has_loan(uid: str) -> bool:
     return await loans_col.find_one({"user_id": uid}, {"_id": 1}) is not None
 
@@ -360,7 +433,7 @@ async def settle_loan(user_id, source: str = "bank") -> int:
 
 def loan_paid_card(amount: int) -> discord.Embed:
     return card(
-        "✅  Loan Paid Back",
+        f"{CURRENCY_EMOJI}  Loan Paid Back",
         f"Your loan of **{hc(amount)}** has been paid back.\nYou are debt free. Well done!",
         GREEN,
     )
@@ -402,6 +475,393 @@ async def _get_activity_multiplier(guild_id: int) -> tuple[float, str]:
     return 1.0, f"{count} messages/hour"
 
 
+class ConfirmView(discord.ui.View):
+    def __init__(self, user_id: int):
+        super().__init__(timeout=30)
+        self.user_id = user_id
+        self.answer = None
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.user_id:
+            await interaction.response.send_message("These buttons are not for you.", ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label="Confirm", style=discord.ButtonStyle.success, emoji="✅")
+    async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.answer = True
+        await interaction.response.defer()
+        self.stop()
+
+    @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary, emoji="✖️")
+    async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.answer = False
+        await interaction.response.defer()
+        self.stop()
+
+
+async def ask_confirm(ctx, embed: discord.Embed):
+    view = ConfirmView(ctx.author.id)
+    msg = await ctx.reply(embed=embed, view=view, mention_author=False)
+    await view.wait()
+    if view.answer is True:
+        for child in view.children:
+            child.disabled = True
+        try:
+            await msg.edit(view=view)
+        except discord.HTTPException:
+            pass
+        return True, msg
+    text = "Cancelled. Nothing was charged." if view.answer is False else "Time is up. Nothing was charged."
+    await say(ctx, card(description=f"✖️  {text}", color=SLATE), msg)
+    return False, msg
+
+
+class QuickBuyModal(discord.ui.Modal, title="Buy from Happy Shop"):
+    item_name = discord.ui.TextInput(
+        label="Item Name or Code",
+        placeholder="e.g. rose, energy, ring, wrap",
+        min_length=2,
+        max_length=30,
+    )
+    amount = discord.ui.TextInput(
+        label="Quantity (1 - 20)",
+        placeholder="1",
+        default="1",
+        min_length=1,
+        max_length=2,
+    )
+
+    def __init__(self, prefix: str):
+        super().__init__()
+        self.prefix = prefix
+
+    async def on_submit(self, interaction: discord.Interaction):
+        key = find_item(self.item_name.value)
+        if not key:
+            return await interaction.response.send_message(
+                embed=bad("Could not find that item in the shop."), ephemeral=True
+            )
+        raw_qty = self.amount.value.strip()
+        if not raw_qty.isdigit() or not (1 <= int(raw_qty) <= MAX_BUY):
+            return await interaction.response.send_message(
+                embed=bad(f"Quantity must be between 1 and {MAX_BUY}."), ephemeral=True
+            )
+
+        qty = int(raw_qty)
+        uid = str(interaction.user.id)
+        item = SHOP[key]
+        total = item["price"] * qty
+
+        owned = (await get_items(uid)).get(key, 0)
+        if owned + qty > MAX_HOLD:
+            return await interaction.response.send_message(
+                embed=bad(f"You can hold up to {MAX_HOLD} of each item. You already have {owned}."),
+                ephemeral=True,
+            )
+
+        if not await take_wallet(uid, total):
+            acc = await get_account(interaction.user.id)
+            return await interaction.response.send_message(
+                embed=bad(f"You need **{hc(total)}** but your wallet has **{hc(acc['wallet'])}**."),
+                ephemeral=True,
+            )
+
+        try:
+            await give_item(uid, key, qty)
+        except Exception:
+            await add_wallet(uid, total)
+            return await interaction.response.send_message(
+                embed=bad("Something went wrong. Your HC was returned."), ephemeral=True
+            )
+
+        await add_bank(OWNER_ID, total)
+        acc = await get_account(interaction.user.id)
+        embed = card(
+            f"{GENIE}  Purchase Complete",
+            f"{item['emoji']}  **{item['name']}** × {qty}\nYou paid {CURRENCY_EMOJI} **{hc(total)}**.",
+            GREEN,
+            footer=f"Wallet: {hc(acc['wallet'])} · Use {self.prefix}use {key}",
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+class ShopCategorySelect(discord.ui.Select):
+    def __init__(self, active_group: str):
+        options = [
+            discord.SelectOption(
+                label="Power-ups",
+                value="power",
+                emoji="⚡",
+                description="Work boosts, shields, charms, and safety nets",
+                default=(active_group == "power"),
+            ),
+            discord.SelectOption(
+                label="Gifts & Keepsakes",
+                value="gift",
+                emoji="🎁",
+                description="Roses, rings, crowns, lanterns, and gift wrap",
+                default=(active_group == "gift"),
+            ),
+        ]
+        super().__init__(placeholder="Browse shop category...", options=options)
+
+    async def callback(self, interaction: discord.Interaction):
+        view: ShopView = self.view
+        if interaction.user.id != view.author_id:
+            return await interaction.response.send_message(
+                f"Open your own shop with `{view.prefix}shop`.", ephemeral=True
+            )
+        view.group = self.values[0]
+        for opt in self.options:
+            opt.default = (opt.value == view.group)
+        acc = await get_account(interaction.user.id)
+        await interaction.response.edit_message(
+            embed=build_shop_embed(view.group, acc["wallet"], view.prefix),
+            view=view,
+        )
+
+
+class ShopView(discord.ui.View):
+    def __init__(self, author_id: int, prefix: str, group: str = "power"):
+        super().__init__(timeout=120)
+        self.author_id = author_id
+        self.prefix = prefix
+        self.group = group
+        self.add_item(ShopCategorySelect(group))
+
+    @discord.ui.button(label="Buy Item", style=discord.ButtonStyle.success, emoji="🛒", row=1)
+    async def buy_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.author_id:
+            return await interaction.response.send_message(
+                f"Open your own shop with `{self.prefix}shop`.", ephemeral=True
+            )
+        await interaction.response.send_modal(QuickBuyModal(self.prefix))
+
+
+class BuyAndGiftView(discord.ui.View):
+    def __init__(self, sender: discord.Member, receiver: discord.Member, key: str, qty: int, note: str, prefix: str):
+        super().__init__(timeout=30)
+        self.sender = sender
+        self.receiver = receiver
+        self.key = key
+        self.qty = qty
+        self.note = note
+        self.prefix = prefix
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.sender.id:
+            await interaction.response.send_message("These buttons are not for you.", ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label="Buy & Send", style=discord.ButtonStyle.success, emoji="✅")
+    async def confirm_buy_gift(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.stop()
+        item = SHOP[self.key]
+        total = item["price"] * self.qty
+        sid = str(self.sender.id)
+        rid = str(self.receiver.id)
+
+        if (await get_items(rid)).get(self.key, 0) + self.qty > MAX_HOLD:
+            return await interaction.response.edit_message(
+                embed=bad(f"{self.receiver.display_name} cannot hold that many {item['name']}."), view=None
+            )
+        if not await take_wallet(sid, total):
+            return await interaction.response.edit_message(
+                embed=bad(f"You need {CURRENCY_EMOJI} **{hc(total)}** in your wallet."), view=None
+            )
+
+        try:
+            await give_item(rid, self.key, self.qty)
+            await record_gift_stats(sid, rid, self.qty)
+        except Exception:
+            await add_wallet(sid, total)
+            return await interaction.response.edit_message(
+                embed=bad("Something went wrong. Your HC was returned."), view=None
+            )
+
+        await add_bank(OWNER_ID, total)
+        embed = build_gift_card(self.sender.mention, self.receiver.mention, self.key, self.qty, self.note, self.prefix)
+        await interaction.response.edit_message(content=self.receiver.mention, embed=embed, view=None)
+
+    @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary, emoji="✖️")
+    async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.stop()
+        await interaction.response.edit_message(embed=card(description="✖️  Gift cancelled.", color=SLATE), view=None)
+
+class SecretWrapModal(discord.ui.Modal, title="Wrap a Secret Gift"):
+    qty_input = discord.ui.TextInput(
+        label="Quantity",
+        placeholder="1",
+        default="1",
+        min_length=1,
+        max_length=2,
+    )
+    note_input = discord.ui.TextInput(
+        label="Secret Note (optional)",
+        placeholder="Write a personal note...",
+        required=False,
+        max_length=120,
+    )
+
+    def __init__(self, sender: discord.Member, receiver: discord.Member, key: str, prefix: str, channel):
+        super().__init__()
+        self.sender = sender
+        self.receiver = receiver
+        self.key = key
+        self.prefix = prefix
+        self.channel = channel
+
+    async def on_submit(self, interaction: discord.Interaction):
+        raw_qty = self.qty_input.value.strip()
+        if not raw_qty.isdigit() or not (1 <= int(raw_qty) <= MAX_BUY):
+            return await interaction.response.send_message(
+                embed=bad(f"Quantity must be between 1 and {MAX_BUY}."), ephemeral=True
+            )
+
+        qty = int(raw_qty)
+        note = clean_note(self.note_input.value)
+        sid = str(self.sender.id)
+        item = SHOP[self.key]
+
+        if not await take_item(sid, "wrap", 1):
+            return await interaction.response.send_message(
+                embed=bad(f"You need 1 × **Gift Wrap** (`{self.prefix}buy wrap`)."), ephemeral=True
+            )
+        if not await take_item(sid, self.key, qty):
+            await give_item(sid, "wrap", 1)
+            return await interaction.response.send_message(
+                embed=bad(f"You do not have {qty} × {item['name']} in your bag."), ephemeral=True
+            )
+
+        embed = card(
+            f"{GENIE}  Mystery Gift Box!",
+            f"{self.sender.mention} sent a wrapped mystery gift to {self.receiver.mention}!\nOnly {self.receiver.mention} can unwrap it.",
+            VIOLET,
+            footer="Expires in 10 minutes if unopened",
+        )
+        view = MysteryGiftView(self.sender, self.receiver, self.key, qty, note, self.prefix)
+        await self.channel.send(
+            content=self.receiver.mention,
+            embed=embed,
+            view=view,
+            allowed_mentions=discord.AllowedMentions(users=[self.receiver], roles=False, everyone=False),
+        )
+        await interaction.response.edit_message(
+            embed=card(f"{GENIE}  Gift Wrapped!", f"Your secret gift for {self.receiver.mention} has been delivered.", GREEN),
+            view=None,
+        )
+
+
+class SecretWrapSelect(discord.ui.Select):
+    def __init__(self, owned: dict):
+        options = []
+        for key, item in SHOP.items():
+            if key != "wrap" and owned.get(key, 0) > 0:
+                options.append(
+                    discord.SelectOption(
+                        label=f"{item['name']} (Owned: {owned[key]})",
+                        value=key,
+                        emoji=item["emoji"],
+                        description=item["desc"][:100],
+                    )
+                )
+        super().__init__(placeholder="Pick an item from your bag to wrap...", options=options[:25])
+
+    async def callback(self, interaction: discord.Interaction):
+        view: SecretWrapView = self.view
+        await interaction.response.send_modal(
+            SecretWrapModal(view.sender, view.receiver, self.values[0], view.prefix, view.channel)
+        )
+
+
+class SecretWrapView(discord.ui.View):
+    def __init__(self, sender: discord.Member, receiver: discord.Member, owned: dict, prefix: str, channel):
+        super().__init__(timeout=60)
+        self.sender = sender
+        self.receiver = receiver
+        self.prefix = prefix
+        self.channel = channel
+        self.add_item(SecretWrapSelect(owned))
+
+
+class OpenWrapMenuView(discord.ui.View):
+    def __init__(self, sender: discord.Member, receiver: discord.Member, prefix: str, channel):
+        super().__init__(timeout=60)
+        self.sender = sender
+        self.receiver = receiver
+        self.prefix = prefix
+        self.channel = channel
+
+    @discord.ui.button(label="Choose Gift Privately", style=discord.ButtonStyle.primary, emoji="🔒")
+    async def open_private(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.sender.id:
+            return await interaction.response.send_message("This button is not for you.", ephemeral=True)
+
+        owned = await get_items(str(self.sender.id))
+        wrappable = {k: v for k, v in owned.items() if k in SHOP and k != "wrap" and v > 0}
+        if not wrappable:
+            return await interaction.response.send_message(
+                embed=bad(f"Your bag has no items to wrap! Buy something with `{self.prefix}shop`."),
+                ephemeral=True,
+            )
+
+        view = SecretWrapView(self.sender, self.receiver, wrappable, self.prefix, self.channel)
+        await interaction.response.send_message(
+            embed=card(
+                f"{GENIE}  Secret Gift Wrapper",
+                f"Pick which item to wrap for {self.receiver.mention}.\nOnly you can see this menu.",
+                VIOLET,
+            ),
+            view=view,
+            ephemeral=True,
+        )
+class MysteryGiftView(discord.ui.View):
+    def __init__(self, sender: discord.Member, receiver: discord.Member, key: str, qty: int, note: str, prefix: str):
+        super().__init__(timeout=600)
+        self.sender = sender
+        self.receiver = receiver
+        self.key = key
+        self.qty = qty
+        self.note = note
+        self.prefix = prefix
+        self.opened = False
+
+    @discord.ui.button(label="Unwrap Gift", style=discord.ButtonStyle.primary, emoji="🎁")
+    async def unwrap(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.receiver.id:
+            return await interaction.response.send_message(
+                f"Only **{self.receiver.display_name}** can unwrap this gift!", ephemeral=True
+            )
+        if self.opened:
+            return await interaction.response.send_message("This gift is already unwrapped.", ephemeral=True)
+
+        self.opened = True
+        self.stop()
+
+        sid = str(self.sender.id)
+        rid = str(self.receiver.id)
+        if (await get_items(rid)).get(self.key, 0) + self.qty > MAX_HOLD:
+            await give_item(sid, self.key, self.qty)
+            await give_item(sid, "wrap", 1)
+            return await interaction.response.edit_message(
+                embed=bad(f"{self.receiver.display_name}'s bag is full. The gift was returned to {self.sender.mention}."),
+                view=None,
+            )
+
+        await give_item(rid, self.key, self.qty)
+        await record_gift_stats(sid, rid, self.qty)
+
+        embed = build_gift_card(self.sender.mention, self.receiver.mention, self.key, self.qty, self.note, self.prefix)
+        embed.title = f"{GENIE}  Mystery Gift Unwrapped!"
+        await interaction.response.edit_message(embed=embed, view=None)
+
+    async def on_timeout(self):
+        if self.opened:
+            return
+        await give_item(str(self.sender.id), self.key, self.qty)
+        await give_item(str(self.sender.id), "wrap", 1)
 class Economy(commands.Cog):
     SLOTS     = ["🍒", "🍋", "🍊", "🍇", "💎", "7️⃣", "⭐"]
     SLOT_MULT = {"💎": 5, "7️⃣": 4, "⭐": 3, "🍇": 2.5, "🍊": 2, "🍋": 1.5, "🍒": 1.2}
@@ -474,7 +934,6 @@ class Economy(commands.Cog):
     async def balance(self, ctx, member: discord.Member = None):
         member = member or ctx.author
         title = f"{member.display_name}'s Balance"
-
         if str(member.id) == OWNER_ID and str(ctx.author.id) != OWNER_ID:
             embed = card(title, "🔒  This account is private.", GOLD)
             embed.set_thumbnail(url=member.display_avatar.url)
@@ -482,12 +941,11 @@ class Economy(commands.Cog):
 
         acc   = await get_account(member.id)
         total = acc["wallet"] + acc["bank"]
-
         embed = card(title, color=GOLD, footer=f"All time earned: {hc(acc.get('total_earned', 0))}")
         embed.set_thumbnail(url=member.display_avatar.url)
         embed.add_field(name=f"{CURRENCY_EMOJI}  Wallet", value=f"**{hc(acc['wallet'])}**", inline=True)
         embed.add_field(name="🏦  Bank", value=f"**{hc(acc['bank'])}**", inline=True)
-        embed.add_field(name="📊  Net Worth", value=f"**{hc(total)}**", inline=True)
+        embed.add_field(name=f"{CURRENCY_EMOJI}  Net Worth", value=f"**{hc(total)}**", inline=True)
 
         if member.id == ctx.author.id:
             loan = await loans_col.find_one({"user_id": str(member.id)})
@@ -499,26 +957,34 @@ class Economy(commands.Cog):
     async def daily(self, ctx):
         uid = str(ctx.author.id)
         await get_account(ctx.author.id)
-
         if not await claim_cooldown(uid, "last_daily", DAILY_CD):
             acc = await get_account(ctx.author.id)
             left = _cd_left(acc.get("last_daily"), DAILY_CD)
             return await fail(ctx, f"You already took your daily reward. Come back in **{_fmt_cd(left)}**.")
 
         amount = rng.randint(DAILY_MIN, DAILY_MAX)
+        boosted = await economy_col.find_one_and_update(
+            {"user_id": uid, "daily_boost": True},
+            {"$set": {"daily_boost": False}},
+        )
+        if boosted:
+            amount = int(amount * 1.25)
+
         await add_wallet(ctx.author.id, amount, earned=amount)
-        await say(ctx, card(
-            "🎁  Daily Reward",
-            f"You received **{hc(amount)}**.",
+        embed = card(
+            f"{CURRENCY_EMOJI}  Daily Reward",
+            f"You received {CURRENCY_EMOJI} **{hc(amount)}**.",
             GOLD,
             footer="Come back tomorrow · Your balance works in every server",
-        ))
+        )
+        if boosted:
+            embed.add_field(name="📜  Daily Note", value="Added +25% bonus HC!", inline=False)
+        await say(ctx, embed)
 
     @commands.command()
     async def work(self, ctx):
         uid = str(ctx.author.id)
         await get_account(ctx.author.id)
-
         if not await claim_cooldown(uid, "last_work", WORK_CD):
             acc = await get_account(ctx.author.id)
             left = _cd_left(acc.get("last_work"), WORK_CD)
@@ -526,7 +992,6 @@ class Economy(commands.Cog):
 
         mult, label = await _get_activity_multiplier(ctx.guild.id)
         amount = max(1, int(rng.randint(WORK_BASE_MIN, WORK_BASE_MAX) * mult))
-
         boosted = await economy_col.find_one_and_update(
             {"user_id": uid, "boost_work": True},
             {"$set": {"boost_work": False}},
@@ -547,16 +1012,10 @@ class Economy(commands.Cog):
 
     @commands.command(aliases=["activity"])
     async def serverstatus(self, ctx):
-        mult, label = await _get_activity_multiplier(ctx.guild.id)
+        mult, _ = await _get_activity_multiplier(ctx.guild.id)
         doc   = await activity_col.find_one({"guild_id": str(ctx.guild.id)})
         count = doc.get("msg_count", 0) if doc else 0
-
-        if mult >= 1.5:
-            color, status = GREEN, "Busy"
-        elif mult >= 1.0:
-            color, status = AMBER, "Normal"
-        else:
-            color, status = RED, "Quiet"
+        color, status = (GREEN, "Busy") if mult >= 1.5 else ((AMBER, "Normal") if mult >= 1.0 else (RED, "Quiet"))
 
         embed = card(f"Server Activity — {ctx.guild.name}", color=color, footer="Keep chatting to boost everyone's work pay!")
         embed.add_field(name="Status", value=status, inline=True)
@@ -565,11 +1024,10 @@ class Economy(commands.Cog):
         embed.add_field(
             name="How it works",
             value=(
-                "30 or more messages/hour → **1.5x** work pay\n"
-                "15 to 29 messages/hour → **1.2x** work pay\n"
-                "6 to 14 messages/hour → **1.0x** normal pay\n"
-                "0 to 5 messages/hour → **0.7x** work pay\n"
-                "No chat for over 1 hour → **0.7x** work pay"
+                "30+ messages/hour → **1.5x** work pay\n"
+                "15–29 messages/hour → **1.2x** work pay\n"
+                "6–14 messages/hour → **1.0x** normal pay\n"
+                "0–5 messages/hour → **0.7x** work pay"
             ),
             inline=False,
         )
@@ -594,8 +1052,8 @@ class Economy(commands.Cog):
 
         acc = await get_account(ctx.author.id)
         await say(ctx, card(
-            "🏦  Deposit Done",
-            f"You moved **{hc(amt)}** to your bank.",
+            f"{CURRENCY_EMOJI}  Deposit Done",
+            f"You moved {CURRENCY_EMOJI} **{hc(amt)}** to your bank.",
             GREEN,
             footer=f"Wallet: {hc(acc['wallet'])} · Bank: {hc(acc['bank'])}",
         ))
@@ -619,8 +1077,8 @@ class Economy(commands.Cog):
 
         acc = await get_account(ctx.author.id)
         await say(ctx, card(
-            "💵  Withdraw Done",
-            f"You moved **{hc(amt)}** to your wallet.",
+            f"{CURRENCY_EMOJI}  Withdraw Done",
+            f"You moved {CURRENCY_EMOJI} **{hc(amt)}** to your wallet.",
             GREEN,
             footer=f"Wallet: {hc(acc['wallet'])} · Bank: {hc(acc['bank'])}",
         ))
@@ -646,45 +1104,19 @@ class Economy(commands.Cog):
             return await fail(ctx, f"Your wallet only has **{hc(acc['wallet'])}**.")
 
         await say(ctx, card(
-            "💸  Money Sent",
-            f"{ctx.author.mention} sent **{hc(amt)}** to {member.mention}.",
+            f"{CURRENCY_EMOJI}  Money Sent",
+            f"{ctx.author.mention} sent {CURRENCY_EMOJI} **{hc(amt)}** to {member.mention}.",
             GOLD,
             footer="Works in every server",
         ))
-
     @commands.command(aliases=["store"])
     async def shop(self, ctx):
-        p = ctx.clean_prefix
         acc = await get_account(ctx.author.id)
-
-        def block(group: str) -> str:
-            lines = []
-            for key, item in SHOP.items():
-                if item["group"] == group:
-                    lines.append(f"{item['emoji']}  **{item['name']}** · `{item['price']:,} HC` · `{key}`\n> {item['desc']}")
-            return "\n".join(lines)
-
-        embed = card(
-            f"{GENIE}  Happy Shop",
-            f"Spend your HC on useful items or lovely gifts.\nGenie takes care of every purchase.",
-            VIOLET,
-            footer=f"Your wallet: {hc(acc['wallet'])}",
-        )
-        embed.add_field(name="✨  Power-ups", value=block("power"), inline=False)
-        embed.add_field(name="🎀  Gifts and Keepsakes", value=block("gift"), inline=False)
-        embed.add_field(
-            name="How to use",
-            value=(
-                f"`{p}buy <item> [amount]` — buy something\n"
-                f"`{p}inventory` — see what you own\n"
-                f"`{p}use <item>` — use an item\n"
-                f"`{p}gift @user <item> [amount]` — give an item to a friend"
-            ),
-            inline=False,
-        )
-        await say(ctx, embed)
+        view = ShopView(ctx.author.id, ctx.clean_prefix, group="power")
+        await say(ctx, build_shop_embed("power", acc["wallet"], ctx.clean_prefix), view=view)
 
     @commands.command()
+    @commands.max_concurrency(1, commands.BucketType.user)
     async def buy(self, ctx, *, text: str = None):
         p = ctx.clean_prefix
         key, qty = parse_item(text)
@@ -703,13 +1135,13 @@ class Economy(commands.Cog):
 
         acc = await get_account(ctx.author.id)
         if acc["wallet"] < total:
-            return await fail(ctx, f"You need **{hc(total)}** but your wallet has **{hc(acc['wallet'])}**.")
+            return await fail(ctx, f"You need {CURRENCY_EMOJI} **{hc(total)}** but your wallet has **{hc(acc['wallet'])}**.")
 
         msg = None
         if total >= CONFIRM_ABOVE:
             ok, msg = await ask_confirm(ctx, card(
                 f"{GENIE}  Please Confirm",
-                f"{item['emoji']}  **{item['name']}** × {qty}\nPrice: **{hc(total)}**",
+                f"{item['emoji']}  **{item['name']}** × {qty}\nPrice: {CURRENCY_EMOJI} **{hc(total)}**",
                 VIOLET,
                 footer="Press Confirm within 30 seconds",
             ))
@@ -730,12 +1162,38 @@ class Economy(commands.Cog):
 
         embed = card(
             f"{GENIE}  Purchase Complete",
-            f"{item['emoji']}  **{item['name']}** × {qty}\nYou paid **{hc(total)}**.",
+            f"{item['emoji']}  **{item['name']}** × {qty}\nYou paid {CURRENCY_EMOJI} **{hc(total)}**.",
             GREEN,
             footer=f"Wallet: {hc(acc['wallet'])}",
         )
         embed.add_field(name="Next step", value=f"Use it with `{p}use {key}`\nor give it with `{p}gift @user {key}`", inline=False)
         await say(ctx, embed, msg)
+
+    @commands.command()
+    @commands.max_concurrency(1, commands.BucketType.user)
+    async def sell(self, ctx, *, text: str = None):
+        p = ctx.clean_prefix
+        key, qty = parse_item(text)
+        if not key:
+            return await fail(ctx, f"I could not find that item. Use `{p}inventory` to see what you own.")
+        if qty < 1 or qty > MAX_HOLD:
+            return await fail(ctx, f"Enter a quantity between 1 and {MAX_HOLD}.")
+
+        uid    = str(ctx.author.id)
+        item   = SHOP[key]
+        refund = max(1, (item["price"] * qty) // 2)
+
+        if not await take_item(uid, key, qty):
+            return await fail(ctx, f"You do not have {qty} × {item['name']}.")
+
+        await add_wallet(uid, refund)
+        acc = await get_account(ctx.author.id)
+        await say(ctx, card(
+            f"{GENIE}  Item Sold",
+            f"Sold {item['emoji']}  **{item['name']}** × {qty} for {CURRENCY_EMOJI} **{hc(refund)}** (50% value).",
+            GREEN,
+            footer=f"Wallet: {hc(acc['wallet'])}",
+        ))
 
     @commands.command(aliases=["pocket", "bag", "items"])
     async def inventory(self, ctx, member: discord.Member = None):
@@ -750,11 +1208,18 @@ class Economy(commands.Cog):
             if count > 0:
                 lines.append(f"{item['emoji']}  **{item['name']}** × {count}")
 
-        embed = card(f"{member.display_name}'s Bag", color=VIOLET, footer=f"{p}shop to buy more · {p}use <item> to use")
+        acc = await get_account(member.id)
+        sent = acc.get("gifts_sent", 0)
+        recvd = acc.get("gifts_received", 0)
+
+        embed = card(
+            f"{member.display_name}'s Bag",
+            color=VIOLET,
+            footer=f"Gifts sent: {sent} · Received: {recvd} · {p}shop for more",
+        )
         embed.set_thumbnail(url=member.display_avatar.url)
         embed.description = "\n".join(lines) if lines else "Nothing here yet.\nVisit the shop to find something nice."
 
-        acc = await get_account(member.id)
         active = []
         if acc.get("boost_work"):
             active.append("⚡  Double pay on your next work")
@@ -762,6 +1227,14 @@ class Economy(commands.Cog):
             active.append("🔒  Padlock is guarding you")
         if acc.get("insurance"):
             active.append("🛟  Safety Net is ready")
+        if acc.get("lucky_charm"):
+            active.append("🍀  Lucky Charm is active")
+        if acc.get("daily_boost"):
+            active.append("📜  Daily Note (+25% daily) is active")
+        if acc.get("fake_id"):
+            active.append("🪪  Fake ID is ready")
+        if acc.get("rob_magnet"):
+            active.append("🧲  Magnet is active")
         if active:
             embed.add_field(name="Active Now", value="\n".join(active), inline=False)
         await say(ctx, embed)
@@ -773,8 +1246,8 @@ class Economy(commands.Cog):
         if not key:
             return await fail(ctx, f"I could not find that item. Use `{p}inventory` to see what you own.")
 
-        uid  = str(ctx.author.id)
-        item = SHOP[key]
+        uid   = str(ctx.author.id)
+        item  = SHOP[key]
         title = f"{item['emoji']}  {item['name']}"
         await get_account(ctx.author.id)
 
@@ -804,19 +1277,21 @@ class Economy(commands.Cog):
             return await fail(ctx, f"Your {item['name']} is already working. Wait until it is used.")
         await say(ctx, card(title, item["use"], GREEN, footer="Your item stays active until it is used"))
 
-    @commands.command()
+    @commands.command(aliases=["sendgift"])
     async def gift(self, ctx, member: discord.Member = None, *, text: str = None):
         p = ctx.clean_prefix
         if not member or not text:
-            return await fail(ctx, f"Use `{p}gift @user <item> [amount]`.\nExample: `{p}gift @Rohan rose 2`")
+            return await fail(ctx, f"Use `{p}gift @user <item> [amount] | [note]`.\nExample: `{p}gift @Rohan rose 2 | Thanks for helping!`")
         if member.id == ctx.author.id:
             return await fail(ctx, "You cannot gift something to yourself.")
         if member.bot:
             return await fail(ctx, "You cannot gift something to a bot.")
 
-        key, qty = parse_item(text)
+        raw_item, _, raw_note = text.partition("|")
+        note = clean_note(raw_note)
+        key, qty = parse_item(raw_item)
         if not key:
-            return await fail(ctx, f"I could not find that item. Use `{p}inventory` to see what you own.")
+            return await fail(ctx, f"I could not find that item. Type `{p}shop` to see items.")
         if qty < 1 or qty > MAX_BUY:
             return await fail(ctx, f"You can gift between 1 and {MAX_BUY} at a time.")
 
@@ -826,22 +1301,29 @@ class Economy(commands.Cog):
 
         if (await get_items(receiver)).get(key, 0) + qty > MAX_HOLD:
             return await fail(ctx, f"{member.display_name} cannot hold that many {item['name']}.")
+
         if not await take_item(sender, key, qty):
-            return await fail(ctx, f"You do not have {qty} × {item['name']}.")
+            total = item["price"] * qty
+            acc = await get_account(ctx.author.id)
+            if acc["wallet"] < total:
+                return await fail(ctx, f"You do not have {qty} × {item['name']} in your bag (or {hc(total)} in your wallet).")
+            view = BuyAndGiftView(ctx.author, member, key, qty, note, p)
+            prompt = card(
+                f"{GENIE}  Buy & Send Gift?",
+                f"You do not have {item['emoji']} **{item['name']}** × {qty} in your bag.\nBuy and send it to {member.mention} for {CURRENCY_EMOJI} **{hc(total)}**?",
+                VIOLET,
+                footer="Press Buy & Send within 30 seconds",
+            )
+            return await say(ctx, prompt, view=view)
 
         try:
             await give_item(receiver, key, qty)
+            await record_gift_stats(sender, receiver, qty)
         except Exception:
             await give_item(sender, key, qty)
             return await fail(ctx, "Something went wrong. Your item was returned. Please try again.")
 
-        embed = card(
-            f"{GENIE}  Gift Delivered",
-            f"{ctx.author.mention} gave {member.mention}\n{item['emoji']}  **{item['name']}** × {qty}",
-            VIOLET,
-            footer="Genie delivered this gift with care",
-        )
-        embed.add_field(name="For the receiver", value=f"Use it with `{p}use {key}`", inline=False)
+        embed = build_gift_card(ctx.author.mention, member.mention, key, qty, note, p)
         await ctx.reply(
             content=member.mention,
             embed=embed,
@@ -849,6 +1331,101 @@ class Economy(commands.Cog):
             allowed_mentions=discord.AllowedMentions(users=[member], roles=False, everyone=False),
         )
 
+    @commands.command(aliases=["wrapgift", "mysterygift"])
+    async def giftwrap(self, ctx, member: discord.Member = None, *, text: str = None):
+        p = ctx.clean_prefix
+        if not member:
+            return await fail(ctx, f"Use `{p}giftwrap @user` to wrap a gift in secret.")
+        if member.id == ctx.author.id or member.bot:
+            return await fail(ctx, "Mention a real friend to send a wrapped gift to.")
+
+        sender = str(ctx.author.id)
+        owned = await get_items(sender)
+        if owned.get("wrap", 0) < 1:
+            return await fail(ctx, f"You need 1 × **Gift Wrap** first. Buy one with `{p}buy wrap`.")
+
+        if not text:
+            wrappable = {k: v for k, v in owned.items() if k in SHOP and k != "wrap" and v > 0}
+            if not wrappable:
+                return await fail(ctx, f"Your bag has no items to wrap! Buy something from `{p}shop` first.")
+            view = OpenWrapMenuView(ctx.author, member, p, ctx.channel)
+            return await say(
+                ctx,
+                card(
+                    f"{GENIE}  Secret Gift Wrap",
+                    f"Click below to choose what you want to wrap for {member.mention} in private.",
+                    VIOLET,
+                ),
+                view=view,
+            )
+
+        try:
+            await ctx.message.delete()
+        except discord.HTTPException:
+            pass
+
+        raw_item, _, raw_note = text.partition("|")
+        note = clean_note(raw_note)
+        key, qty = parse_item(raw_item)
+        if not key or key == "wrap":
+            return await ctx.send(
+                embed=bad(f"Pick a valid item to wrap! Example: `{p}giftwrap @Rohan`"),
+                delete_after=8,
+            )
+        if qty < 1 or qty > MAX_BUY:
+            return await ctx.send(
+                embed=bad(f"You can wrap between 1 and {MAX_BUY} at a time."),
+                delete_after=8,
+            )
+
+        item = SHOP[key]
+        if not await take_item(sender, "wrap", 1):
+            return await ctx.send(embed=bad("You need 1 × **Gift Wrap** first."), delete_after=8)
+        if not await take_item(sender, key, qty):
+            await give_item(sender, "wrap", 1)
+            return await ctx.send(embed=bad(f"You do not have {qty} × {item['name']} in your bag."), delete_after=8)
+
+        embed = card(
+            f"{GENIE}  Mystery Gift Box!",
+            f"{ctx.author.mention} sent a wrapped mystery gift to {member.mention}!\nOnly {member.mention} can unwrap it.",
+            VIOLET,
+            footer="Expires in 10 minutes if unopened",
+        )
+        view = MysteryGiftView(ctx.author, member, key, qty, note, p)
+        await ctx.send(
+            content=member.mention,
+            embed=embed,
+            view=view,
+            allowed_mentions=discord.AllowedMentions(users=[member], roles=False, everyone=False),
+        )
+
+    @commands.command(aliases=["giftstats"])
+    async def gifts(self, ctx, member: discord.Member = None):
+        member = member or ctx.author
+        acc = await get_account(member.id)
+        owned = await get_items(str(member.id))
+
+        keepsakes = []
+        for key, item in SHOP.items():
+            if item["group"] == "gift" and key != "wrap":
+                cnt = owned.get(key, 0)
+                if cnt > 0:
+                    keepsakes.append(f"{item['emoji']}  **{item['name']}** × {cnt}")
+
+        embed = card(
+            f"{GENIE}  {member.display_name}'s Gifts",
+            color=VIOLET,
+            footer=f"Use {ctx.clean_prefix}gift @user <item> to send a gift",
+        )
+        embed.set_thumbnail(url=member.display_avatar.url)
+        embed.add_field(name="Gifts Sent", value=f"**{acc.get('gifts_sent', 0):,}**", inline=True)
+        embed.add_field(name="Gifts Received", value=f"**{acc.get('gifts_received', 0):,}**", inline=True)
+        embed.add_field(
+            name="Keepsake Collection",
+            value="\n".join(keepsakes) if keepsakes else "No keepsakes collected yet.",
+            inline=False,
+        )
+        await say(ctx, embed)
     @commands.group(invoke_without_command=True)
     async def loan(self, ctx):
         p = ctx.clean_prefix
@@ -856,11 +1433,11 @@ class Economy(commands.Cog):
         doc = await loans_col.find_one({"user_id": uid})
 
         if doc:
-            acc    = await get_account(ctx.author.id)
-            amount = doc["amount"]
+            acc     = await get_account(ctx.author.id)
+            amount  = doc["amount"]
             missing = max(0, amount - acc["bank"])
             embed = card(
-                "💳  Your Loan",
+                f"{CURRENCY_EMOJI}  Your Loan",
                 f"You owe **{hc(amount)}**.\nWhen your bank holds **{hc(amount)}**, the loan is paid back for you.",
                 BLUE,
                 footer=f"{p}loan pay to pay now from your wallet",
@@ -871,7 +1448,7 @@ class Economy(commands.Cog):
             return await say(ctx, embed)
 
         embed = card(
-            "🏦  Happy Bank Loans",
+            f"{CURRENCY_EMOJI}  Happy Bank Loans",
             f"Need a little help? Borrow up to **{hc(LOAN_MAX)}**.",
             BLUE,
             footer="You pay back only what you borrow",
@@ -899,6 +1476,7 @@ class Economy(commands.Cog):
         await say(ctx, embed)
 
     @loan.command(name="take", aliases=["borrow", "get"])
+    @commands.max_concurrency(1, commands.BucketType.user)
     async def loan_take(self, ctx, amount: str = None):
         p = ctx.clean_prefix
         uid = str(ctx.author.id)
@@ -919,7 +1497,7 @@ class Economy(commands.Cog):
             return await fail(ctx, f"You already have a loan. Check it with `{p}loan`.")
 
         ok, msg = await ask_confirm(ctx, card(
-            "🏦  Please Confirm Your Loan",
+            f"{CURRENCY_EMOJI}  Please Confirm Your Loan",
             f"You will borrow **{hc(amt)}**.\nYou pay back **{hc(amt)}**. Nothing extra.\n\nWhen your bank holds **{hc(amt)}**, it is paid back for you.",
             BLUE,
             footer="Press Confirm within 30 seconds",
@@ -951,13 +1529,14 @@ class Economy(commands.Cog):
 
         acc = await get_account(ctx.author.id)
         await say(ctx, card(
-            "✅  Loan Approved",
-            f"**{hc(amt)}** is now in your wallet.\nPay it back by keeping **{hc(amt)}** in your bank.",
+            f"{CURRENCY_EMOJI}  Loan Approved",
+            f"{CURRENCY_EMOJI} **{hc(amt)}** is now in your wallet.\nPay it back by keeping **{hc(amt)}** in your bank.",
             GREEN,
             footer=f"Wallet: {hc(acc['wallet'])}",
         ), msg)
 
     @loan.command(name="pay", aliases=["repay"])
+    @commands.max_concurrency(1, commands.BucketType.user)
     async def loan_pay(self, ctx):
         uid  = str(ctx.author.id)
         loan = await loans_col.find_one({"user_id": uid})
@@ -1051,7 +1630,7 @@ class Economy(commands.Cog):
 
         embed = card(
             "🤝  Trade Offer Sent",
-            f"{ctx.author.mention} → {member.mention}\n\nYou give: **{hc(offer_hc)}**\nYou want: **{hc(want_hc)}**\n\nTrade ID: `{trade_id}`",
+            f"{ctx.author.mention} → {member.mention}\n\nYou give: {CURRENCY_EMOJI} **{hc(offer_hc)}**\nYou want: {CURRENCY_EMOJI} **{hc(want_hc)}**\n\nTrade ID: `{trade_id}`",
             GOLD,
             footer=f"{member.display_name}: {p}trade accept {trade_id}",
         )
@@ -1060,7 +1639,7 @@ class Economy(commands.Cog):
         try:
             notify = card(
                 "🤝  New Trade Offer",
-                f"**{ctx.author.display_name}** sent you a trade offer.\n\nThey give: **{hc(offer_hc)}**\nThey want: **{hc(want_hc)}** from you\n\nTrade ID: `{trade_id}`",
+                f"**{ctx.author.display_name}** sent you a trade offer.\n\nThey give: {CURRENCY_EMOJI} **{hc(offer_hc)}**\nThey want: {CURRENCY_EMOJI} **{hc(want_hc)}** from you\n\nTrade ID: `{trade_id}`",
                 GOLD,
                 footer=f"{p}trade accept {trade_id}  or  {p}trade decline {trade_id}",
             )
@@ -1102,10 +1681,10 @@ class Economy(commands.Cog):
         await trades_col.update_one({"trade_id": tid}, {"$set": {"status": "completed"}})
 
         await say(ctx, card(
-            "✅  Trade Complete",
+            "🤝  Trade Complete",
             (
-                f"{ctx.author.mention} paid **{hc(doc['want_hc'])}** and received **{hc(doc['offer_hc'])}**.\n"
-                f"<@{doc['from_id']}> paid **{hc(doc['offer_hc'])}** and received **{hc(doc['want_hc'])}**."
+                f"{ctx.author.mention} paid **{hc(doc['want_hc'])}** and received {CURRENCY_EMOJI} **{hc(doc['offer_hc'])}**.\n"
+                f"<@{doc['from_id']}> paid **{hc(doc['offer_hc'])}** and received {CURRENCY_EMOJI} **{hc(doc['want_hc'])}**."
             ),
             GREEN,
             footer=f"Trade ID: {tid}",
@@ -1128,7 +1707,7 @@ class Economy(commands.Cog):
         await add_wallet(doc["from_id"], doc["offer_hc"])
         await say(ctx, card(
             "Trade Declined",
-            f"Trade `{tid}` was declined.\n**{hc(doc['offer_hc'])}** went back to the sender.",
+            f"Trade `{tid}` was declined.\n{CURRENCY_EMOJI} **{hc(doc['offer_hc'])}** went back to the sender.",
             RED,
         ))
 
@@ -1149,7 +1728,7 @@ class Economy(commands.Cog):
         await add_wallet(ctx.author.id, doc["offer_hc"])
         await say(ctx, card(
             "Trade Cancelled",
-            f"Trade `{tid}` was cancelled.\n**{hc(doc['offer_hc'])}** is back in your wallet.",
+            f"Trade `{tid}` was cancelled.\n{CURRENCY_EMOJI} **{hc(doc['offer_hc'])}** is back in your wallet.",
             SLATE,
         ))
 
@@ -1172,6 +1751,8 @@ class Economy(commands.Cog):
         await say(ctx, embed)
 
     @commands.command(name="coinflip", aliases=["cf", "bet"])
+    @commands.cooldown(1, 3, commands.BucketType.user)
+    @commands.max_concurrency(1, commands.BucketType.user)
     async def coinflip(self, ctx, amount: str = None, choice: str = None):
         p = ctx.clean_prefix
         if not amount:
@@ -1182,6 +1763,8 @@ class Economy(commands.Cog):
         amt = parse_amount(amount, acc["wallet"])
         if amt is None or amt < MIN_BET:
             return await fail(ctx, f"The smallest bet is **{hc(MIN_BET)}**. Use a number or `all`.")
+        if amt > MAX_BET:
+            return await fail(ctx, f"The largest bet is **{hc(MAX_BET)}**.")
 
         pick = choice.lower() if choice and choice.lower() in ("heads", "tails", "h", "t") else rng.choice(["heads", "tails"])
         pick = "heads" if pick.startswith("h") else "tails"
@@ -1189,28 +1772,37 @@ class Economy(commands.Cog):
         if not await take_wallet(uid, amt):
             return await fail(ctx, f"Your wallet only has **{hc(acc['wallet'])}**.")
 
-        result = rng.choice(["heads", "tails"])
-        won = pick == result
+        lucky = await economy_col.find_one_and_update(
+            {"user_id": uid, "lucky_charm": True},
+            {"$set": {"lucky_charm": False}},
+        )
+        win_chance = 0.62 if lucky else 0.50
+        won = rng.random() < win_chance
+        result = pick if won else ("tails" if pick == "heads" else "heads")
 
         if won:
             await add_wallet(uid, amt * 2, earned=amt)
             embed = card(
-                f"🪙  {result.title()} — You Won!",
-                f"You picked **{pick}** and won **{hc(amt)}**.",
+                f"{CURRENCY_EMOJI}  {result.title()} — You Won!",
+                f"You picked **{pick}** and won {CURRENCY_EMOJI} **{hc(amt)}**.",
                 GREEN,
             )
         else:
             embed = card(
-                f"🪙  {result.title()} — You Lost",
+                f"{CURRENCY_EMOJI}  {result.title()} — You Lost",
                 f"You picked **{pick}** but it landed on **{result}**.\nYou lost **{hc(amt)}**.",
                 RED,
             )
+
+        if lucky:
+            embed.add_field(name="🍀  Lucky Charm", value="Boosted your win odds for this flip!", inline=False)
 
         acc = await get_account(ctx.author.id)
         embed.set_footer(text=f"Wallet: {hc(acc['wallet'])}")
         await say(ctx, embed)
 
     @commands.command(aliases=["slot"])
+    @commands.max_concurrency(1, commands.BucketType.user)
     async def slots(self, ctx, amount: str = None):
         p = ctx.clean_prefix
         if not amount:
@@ -1221,6 +1813,8 @@ class Economy(commands.Cog):
         amt = parse_amount(amount, acc["wallet"])
         if amt is None or amt < MIN_BET:
             return await fail(ctx, f"The smallest bet is **{hc(MIN_BET)}**. Use a number or `all`.")
+        if amt > MAX_BET:
+            return await fail(ctx, f"The largest bet is **{hc(MAX_BET)}**.")
 
         if not await take_wallet(uid, amt):
             return await fail(ctx, f"Your wallet only has **{hc(acc['wallet'])}**.")
@@ -1231,13 +1825,13 @@ class Economy(commands.Cog):
         if reels[0] == reels[1] == reels[2]:
             mult   = self.SLOT_MULT.get(reels[0], 1.2)
             payout = int(amt * mult)
-            embed  = card("🎰  Jackpot!", f"**{result}**\nYou won **{hc(payout)}** (x{mult}).", GOLD)
+            embed  = card(f"{CURRENCY_EMOJI}  Jackpot!", f"**{result}**\nYou won {CURRENCY_EMOJI} **{hc(payout)}** (x{mult}).", GOLD)
         elif len(set(reels)) == 2:
             payout = int(amt * 0.5)
-            embed  = card("🎰  Almost!", f"**{result}**\nTwo match. You got back **{hc(payout)}**.", AMBER)
+            embed  = card(f"{CURRENCY_EMOJI}  Almost!", f"**{result}**\nTwo match. You got back **{hc(payout)}**.", AMBER)
         else:
             payout = 0
-            embed  = card("🎰  No Match", f"**{result}**\nYou lost **{hc(amt)}**.", RED)
+            embed  = card(f"{CURRENCY_EMOJI}  No Match", f"**{result}**\nYou lost **{hc(amt)}**.", RED)
 
         if payout > 0:
             await add_wallet(uid, payout, earned=max(0, payout - amt))
@@ -1247,6 +1841,7 @@ class Economy(commands.Cog):
         await say(ctx, embed)
 
     @commands.command()
+    @commands.max_concurrency(1, commands.BucketType.user)
     async def rob(self, ctx, member: discord.Member = None):
         if not member or member.id == ctx.author.id or member.bot:
             return await fail(ctx, "Mention a real member to rob.")
@@ -1278,26 +1873,50 @@ class Economy(commands.Cog):
                 AMBER,
             ))
 
-        if rng.random() < 0.45:
+        lucky = await economy_col.find_one_and_update(
+            {"user_id": uid, "lucky_charm": True},
+            {"$set": {"lucky_charm": False}},
+        )
+        chance = 0.60 if lucky else 0.45
+
+        if rng.random() < chance:
+            magnet = await economy_col.find_one_and_update(
+                {"user_id": uid, "rob_magnet": True},
+                {"$set": {"rob_magnet": False}},
+            )
             wallet = victim["wallet"]
-            steal  = rng.randint(max(1, wallet // 10), max(1, wallet // 3))
+            low = max(1, wallet // 6) if magnet else max(1, wallet // 10)
+            high = max(low, wallet // 2) if magnet else max(low, wallet // 3)
+            steal = rng.randint(low, high)
             if not await move_wallet(member.id, ctx.author.id, steal):
                 return await fail(ctx, f"**{member.display_name}** has no money left to take.")
             await economy_col.update_one({"user_id": uid}, {"$inc": {"total_earned": steal}})
-            return await say(ctx, card(
-                "🕶️  Robbery Worked",
-                f"You got away with **{hc(steal)}** from **{member.display_name}**.",
+            embed = card(
+                f"{CURRENCY_EMOJI}  Robbery Worked",
+                f"You got away with {CURRENCY_EMOJI} **{hc(steal)}** from **{member.display_name}**.",
                 GREEN,
-            ))
+            )
+            if magnet:
+                embed.add_field(name="🧲  Magnet", value="Pulled in extra HC from their wallet!", inline=False)
+            return await say(ctx, embed)
 
+        fake_id = await economy_col.find_one_and_update(
+            {"user_id": uid, "fake_id": True},
+            {"$set": {"fake_id": False}},
+        )
         cap  = min(200, robber["wallet"] // 2)
         fine = rng.randint(min(50, cap), cap)
+        if fake_id:
+            fine = max(10, fine // 2)
         await take_wallet(uid, fine)
-        await say(ctx, card(
+        embed = card(
             "🚨  You Got Caught",
-            f"The police caught you. You paid **{hc(fine)}** as a fine.",
+            f"The police caught you. You paid {CURRENCY_EMOJI} **{hc(fine)}** as a fine.",
             RED,
-        ))
+        )
+        if fake_id:
+            embed.add_field(name="🪪  Fake ID", value="Cut your police fine in half!", inline=False)
+        await say(ctx, embed)
 
     @commands.command(aliases=["rich", "top"])
     async def richlist(self, ctx):
@@ -1324,9 +1943,9 @@ class Economy(commands.Cog):
                     user = None
             name = user.display_name if user else f"User {uid}"
             pos  = medals[i - 1] if i <= 3 else f"`{i}.`"
-            lines.append(f"{pos}  **{name}** — {hc(doc['total'])}")
+            lines.append(f"{pos}  **{name}** — {CURRENCY_EMOJI} {hc(doc['total'])}")
 
-        await say(ctx, card("🏆  Global Rich List", "\n".join(lines), GOLD, footer="Wallet and bank together · All servers"))
+        await say(ctx, card(f"{CURRENCY_EMOJI}  Global Rich List", "\n".join(lines), GOLD, footer="Wallet and bank together · All servers"))
 
     @commands.command()
     @ctx_owner()
@@ -1337,7 +1956,7 @@ class Economy(commands.Cog):
         if amount <= 0 or amount > MAX_MONEY:
             return await fail(ctx, f"The amount must be between 1 and {MAX_MONEY:,}.")
         await add_wallet(member.id, amount)
-        await say(ctx, card(description=f"✅  Gave **{hc(amount)}** to {member.mention}.", color=GREEN))
+        await say(ctx, card(description=f"{CURRENCY_EMOJI}  Gave **{hc(amount)}** to {member.mention}.", color=GREEN))
 
     @commands.command()
     @ctx_owner()
@@ -1351,7 +1970,7 @@ class Economy(commands.Cog):
         take = min(amount, acc["wallet"])
         if take <= 0 or not await take_wallet(member.id, take):
             return await fail(ctx, f"{member.mention} has nothing in their wallet.")
-        await say(ctx, card(description=f"✅  Removed **{hc(take)}** from {member.mention}.", color=SLATE))
+        await say(ctx, card(description=f"{CURRENCY_EMOJI}  Removed **{hc(take)}** from {member.mention}.", color=SLATE))
 
     @commands.command()
     @ctx_owner()
@@ -1364,13 +1983,13 @@ class Economy(commands.Cog):
             {"$set": {"wallet": 0, "bank": 0, "total_earned": 0}},
             upsert=True,
         )
-        await say(ctx, card(description=f"✅  Balance reset for **{member.display_name}**.", color=SLATE))
+        await say(ctx, card(description=f"{CURRENCY_EMOJI}  Balance reset for **{member.display_name}**.", color=SLATE))
 
     @commands.group(invoke_without_command=True)
     async def invest(self, ctx):
         p = ctx.clean_prefix
         embed = card(
-            "📊  Investments",
+            f"{CURRENCY_EMOJI}  Investments",
             "Lock your HC for a while and see it grow.\nYou can only have one investment at a time.",
             GOLD,
             footer="Your HC is locked while you invest",
@@ -1394,6 +2013,7 @@ class Economy(commands.Cog):
         await say(ctx, embed)
 
     @invest.command(name="in")
+    @commands.max_concurrency(1, commands.BucketType.user)
     async def invest_in(self, ctx, inv_type: str = None, amount: str = None):
         p = ctx.clean_prefix
         if not inv_type or inv_type.lower() not in INVESTMENTS:
@@ -1438,7 +2058,7 @@ class Economy(commands.Cog):
             f"{inv['emoji']}  Investment Started",
             (
                 f"Plan: **{inv['name']}**\n"
-                f"Locked: **{hc(amt)}**\n"
+                f"Locked: {CURRENCY_EMOJI} **{hc(amt)}**\n"
                 f"Possible gain: **{int(inv['min_r'] * 100)}% to {int(inv['max_r'] * 100)}%**\n"
                 f"Chance of loss: **{int(inv['risk'] * 100)}%**\n"
                 f"Ready: <t:{int(maturity.timestamp())}:R>"
@@ -1472,9 +2092,9 @@ class Economy(commands.Cog):
         mat  = _aware(doc["maturity"])
         left = int((mat - datetime.now(timezone.utc)).total_seconds())
         if left <= 0:
-            return await say(ctx, card("✅  Ready to Collect", f"Your investment is ready.\nUse `{p}invest collect` to take your money.", GREEN))
+            return await say(ctx, card(f"{CURRENCY_EMOJI}  Ready to Collect", f"Your investment is ready.\nUse `{p}invest collect` to take your money.", GREEN))
 
-        inv = INVESTMENTS.get(doc["type"], {})
+        inv  = INVESTMENTS.get(doc["type"], {})
         low  = int(doc["amount"] * inv.get("min_r", 0))
         high = int(doc["amount"] * inv.get("max_r", 0))
         embed = card(
@@ -1482,12 +2102,13 @@ class Economy(commands.Cog):
             color=GOLD,
             footer=f"{p}invest collect when ready · {p}invest withdraw to leave early (10% fee)",
         )
-        embed.add_field(name="Locked", value=f"**{hc(doc['amount'])}**", inline=True)
+        embed.add_field(name="Locked", value=f"{CURRENCY_EMOJI} **{hc(doc['amount'])}**", inline=True)
         embed.add_field(name="Possible Gain", value=f"**+{low:,} to +{high:,} HC**", inline=True)
         embed.add_field(name="Ready", value=f"<t:{int(mat.timestamp())}:R>", inline=True)
         await say(ctx, embed)
 
     @invest.command(name="collect")
+    @commands.max_concurrency(1, commands.BucketType.user)
     async def invest_collect(self, ctx):
         uid = str(ctx.author.id)
         now = datetime.now(timezone.utc)
@@ -1516,7 +2137,7 @@ class Economy(commands.Cog):
                 await add_wallet(uid, amount)
                 embed = card(
                     f"{emoji}  Safety Net Saved You",
-                    f"The market went down, but your Safety Net gave all your money back.\nYou received **{hc(amount)}**.",
+                    f"The market went down, but your Safety Net gave all your money back.\nYou received {CURRENCY_EMOJI} **{hc(amount)}**.",
                     AMBER,
                 )
             else:
@@ -1526,7 +2147,7 @@ class Economy(commands.Cog):
                 await add_wallet(uid, payout)
                 embed = card(
                     f"{emoji}  Investment Loss",
-                    f"The market went against you.\nLost: **{hc(loss_amt)}** ({int(loss_pct * 100)}%)\nYou got back: **{hc(payout)}**",
+                    f"The market went against you.\nLost: **{hc(loss_amt)}** ({int(loss_pct * 100)}%)\nYou got back: {CURRENCY_EMOJI} **{hc(payout)}**",
                     RED,
                 )
         else:
@@ -1536,7 +2157,7 @@ class Economy(commands.Cog):
             await add_wallet(uid, payout, earned=profit)
             embed = card(
                 f"{emoji}  Investment Profit!",
-                f"Invested: **{hc(amount)}**\nProfit: **+{hc(profit)}** (+{int(ret_pct * 100)}%)\nTotal: **{hc(payout)}**",
+                f"Invested: **{hc(amount)}**\nProfit: **+{hc(profit)}** (+{int(ret_pct * 100)}%)\nTotal: {CURRENCY_EMOJI} **{hc(payout)}**",
                 GREEN,
             )
 
@@ -1544,6 +2165,7 @@ class Economy(commands.Cog):
         await say(ctx, embed)
 
     @invest.command(name="withdraw")
+    @commands.max_concurrency(1, commands.BucketType.user)
     async def invest_withdraw(self, ctx):
         p = ctx.clean_prefix
         uid = str(ctx.author.id)
@@ -1564,7 +2186,7 @@ class Economy(commands.Cog):
         await add_wallet(uid, payout)
         await say(ctx, card(
             "Early Exit",
-            f"Fee (10%): **-{hc(penalty)}**\nBack in your wallet: **{hc(payout)}**",
+            f"Fee (10%): **-{hc(penalty)}**\nBack in your wallet: {CURRENCY_EMOJI} **{hc(payout)}**",
             AMBER,
         ))
 

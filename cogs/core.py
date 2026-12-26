@@ -30,11 +30,6 @@ class Core(commands.Cog):
     @commands.Cog.listener()
     async def on_ready(self):
         print(f"\n  Happy is online as {self.bot.user} ({self.bot.user.id})")
-        from cogs.tickets import TicketCreateView, TicketCloseView
-        from cogs.roles   import ButtonRolesView
-        self.bot.add_view(TicketCreateView())
-        self.bot.add_view(TicketCloseView())
-        self.bot.add_view(ButtonRolesView())
 
         if not self.status_loop.is_running():
             self.status_loop.start()
